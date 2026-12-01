@@ -31,7 +31,7 @@ jobs:
           fetch-tags: true
 
       # mise 提供 node（类型剥离需 23.6+，须在运行 .ts 脚本前就绪）
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       # 处理 tag，提取包名和版本
       - name: Parse tag
@@ -84,7 +84,7 @@ jobs:
       - name: Get packaged version
         if: steps.state.outputs.skip != 'true'
         id: packaged
-        uses: emptylight370/jq-action@v1
+        uses: emptylight370/jq-action@d3ea3c0c3449b4a3687c65ec46a3e23f801e4137 # v2.0.0
         with:
           data: ${{ steps.meta.outputs.dir }}/dist/plugin.json
           filter: .version
@@ -141,7 +141,7 @@ jobs:
       # 在目标仓库发布版本
       - name: Release
         if: steps.state.outputs.skip != 'true'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           # 跨仓库发布：repository 为 owner/repo，token 必须是能写目标仓库的 PAT
           repository: ${{ steps.meta.outputs.owner }}/${{ steps.meta.outputs.name }}
