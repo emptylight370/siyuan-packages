@@ -21,6 +21,8 @@
   "paramLevel": "优化级别",
   "paramLossless": "无损",
   "paramRecompress": "重新压缩",
+  "layoutVertical": "上下排列",
+  "layoutHorizontal": "左右对比",
   "compressDone": "图片压缩完成",
   "noGain": "图片已接近最优压缩，本次未修改文件",
   "compressFailed": "压缩失败",

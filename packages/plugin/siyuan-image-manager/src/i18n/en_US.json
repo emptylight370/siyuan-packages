@@ -21,6 +21,8 @@
   "paramLevel": "Optimization Level",
   "paramLossless": "Lossless",
   "paramRecompress": "Re-compress",
+  "layoutVertical": "Stack",
+  "layoutHorizontal": "Side by side",
   "compressDone": "Image compressed",
   "noGain": "This image is already well compressed; the file was left unchanged.",
   "compressFailed": "Compression failed",

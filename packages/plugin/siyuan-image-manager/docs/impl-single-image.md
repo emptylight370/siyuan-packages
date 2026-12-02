@@ -102,3 +102,9 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 ## 有损/无损模式开关（2026-12-02 新增）
 
 按 codec 实际能力（node_modules 类型声明核对）：jpeg 仅无损不可能（mozjpeg 有损重编码器）、png 仅无损（oxipng）、webp/avif 双模式。WebpParams 新增 lossless 开关（libwebp lossless=1，quality 不参与编码，适配器传 lossless: 1/0）；avif 的 lossless 已有。预览面板：webp/avif 增加无损开关，无损时隐藏质量滑条（lossless 下 quality 无意义）；png/jpeg 参数区保持单一模式不变。默认 webp lossless=false。schemaVersion 保持 1（loadSettings 按字段合并，旧存储缺字段自动回落默认）。
+
+## 自适应布局与参数面板迁移（2026-12-02 新增）
+
+- 图片区布局自适应初值按宽高比选择：横图（宽/高 > 1.2）上下堆叠（每张图更大），竖图/方图左右对比（两图完整可见且同高对齐，object-fit: contain）；工具栏提供「上下排列 / 左右对比」手动切换
+- 参数面板从滚动区迁入固定底栏（与按钮常驻）：「调参 → 重新压缩 → 看图」迭代不再需要滚动
+- 结构：__body（工具栏 + 图片区，唯一滚动区）→ __footer（params + actions，flex none）

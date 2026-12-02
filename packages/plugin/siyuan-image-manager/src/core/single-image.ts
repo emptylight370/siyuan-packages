@@ -111,6 +111,8 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
             level: i18n.paramLevel,
             lossless: i18n.paramLossless,
             recompress: i18n.paramRecompress,
+            vertical: i18n.layoutVertical,
+            horizontal: i18n.layoutHorizontal,
         },
     });
     const confirmed = await showPreviewDialog(preview, {

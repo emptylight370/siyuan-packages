@@ -28,6 +28,8 @@ export interface PreviewStrings {
     level: string;
     lossless: string;
     recompress: string;
+    vertical: string;
+    horizontal: string;
 }
 
 export type PreviewData = {

@@ -1,7 +1,21 @@
 <template>
   <div class="sim-preview">
     <div class="sim-preview__body">
-      <div class="sim-preview__images">
+      <div class="sim-preview__toolbar">
+        <button
+          class="b3-button b3-button--small"
+          :class="{ 'is-active': layout === 'vertical' }"
+          @click="layout = 'vertical'">
+          {{ strings.vertical }}
+        </button>
+        <button
+          class="b3-button b3-button--small"
+          :class="{ 'is-active': layout === 'horizontal' }"
+          @click="layout = 'horizontal'">
+          {{ strings.horizontal }}
+        </button>
+      </div>
+      <div class="sim-preview__images" :class="`is-${layout}`">
         <figure>
           <img :src="originalUrl" alt="original" />
           <figcaption>{{ strings.before }}</figcaption>
@@ -12,86 +26,100 @@
         </figure>
       </div>
       <div class="sim-preview__info">
-        <span>{{ strings.originalSize }}: {{ originalSizeLabel }}</span>
-        <span>{{ strings.newSize }}: {{ productSizeLabel }}</span>
-        <span>{{ strings.saved }}: {{ savedLabel }}</span>
-        <span>{{ strings.dimensions }}: {{ width }} × {{ height }}</span>
-        <span>{{ strings.format }}: {{ format.toUpperCase() }}</span>
-      </div>
-      <div class="sim-preview__params">
-        <div class="sim-preview__params-title">{{ strings.params }}</div>
-        <div v-if="format === 'jpeg'" class="sim-preview__fields">
-          <label
-            >{{ strings.quality
-            }}<input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" /><span
-              class="sim-preview__value"
-              >{{ params.quality }}</span
-            ></label
-          >
-          <label
-            >{{ strings.progressive }}<input v-model="params.progressive" class="b3-switch" type="checkbox"
-          /></label>
-          <label
-            >{{ strings.subsampling }}
-            <select v-model="params.chromaSubsampling" class="b3-select">
-              <option value="auto">Auto</option>
-              <option value="444">4:4:4</option>
-
-              <option value="420">4:2:0</option>
-              <option value="411">4:1:1</option>
-            </select>
-          </label>
-        </div>
-        <div v-else-if="format === 'png'" class="sim-preview__fields">
-          <label
-            >{{ strings.level
-            }}<input v-model.number="params.level" class="b3-slider" type="range" min="1" max="6" /><span
-              class="sim-preview__value"
-              >{{ params.level }}</span
-            ></label
-          >
-        </div>
-        <div v-else-if="format === 'webp'" class="sim-preview__fields">
-          <label>{{ strings.lossless }}<input v-model="params.lossless" class="b3-switch" type="checkbox" /></label>
-          <label v-if="!params.lossless"
-            >{{ strings.quality
-            }}<input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" /><span
-              class="sim-preview__value"
-              >{{ params.quality }}</span
-            ></label
-          >
-          <label
-            >{{ strings.method
-            }}<input v-model.number="params.method" class="b3-slider" type="range" min="0" max="6" /><span
-              class="sim-preview__value"
-              >{{ params.method }}</span
-            ></label
-          >
-        </div>
-        <div v-else-if="format === 'avif'" class="sim-preview__fields">
-          <label v-if="!params.lossless"
-            >{{ strings.quality
-            }}<input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" /><span
-              class="sim-preview__value"
-              >{{ params.quality }}</span
-            ></label
-          >
-          <label>{{ strings.lossless }}<input v-model="params.lossless" class="b3-switch" type="checkbox" /></label>
-        </div>
-        <button class="b3-button b3-button--outline" :disabled="compressing" @click="onRecompressClick">
-          {{ strings.recompress }}
-        </button>
+        <span
+          ><b>{{ strings.originalSize }}</b
+          >{{ originalSizeLabel }}</span
+        >
+        <span
+          ><b>{{ strings.newSize }}</b
+          >{{ productSizeLabel }}</span
+        >
+        <span
+          ><b>{{ strings.saved }}</b
+          >{{ savedLabel }}</span
+        >
+        <span
+          ><b>{{ strings.dimensions }}</b
+          >{{ width }} × {{ height }}</span
+        >
+        <span
+          ><b>{{ strings.format }}</b
+          >{{ formatName }}</span
+        >
       </div>
     </div>
-    <div class="sim-preview__actions">
-      <button class="b3-button b3-button--outline" @click="onCancel">{{ strings.cancel }}</button>
-      <button class="b3-button" @click="onConfirm">{{ strings.confirm }}</button>
+    <div class="sim-preview__footer">
+      <div class="sim-preview__params">
+        <div class="sim-preview__params-title">{{ strings.params }}</div>
+        <div class="sim-preview__fields">
+          <template v-if="format === 'jpeg'">
+            <label
+              >{{ strings.quality }}
+              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
+              <span class="sim-preview__value">{{ params.quality }}</span>
+            </label>
+            <label class="sim-preview__check">
+              <input v-model="params.progressive" class="b3-switch" type="checkbox" />
+              {{ strings.progressive }}
+            </label>
+            <label class="sim-preview__check"
+              >{{ strings.subsampling }}
+              <select v-model="params.chromaSubsampling" class="b3-select">
+                <option value="auto">Auto</option>
+                <option value="444">4:4:4</option>
+                <option value="420">4:2:0</option>
+                <option value="411">4:1:1</option>
+              </select>
+            </label>
+          </template>
+          <template v-else-if="format === 'png'">
+            <label
+              >{{ strings.level }}
+              <input v-model.number="params.level" class="b3-slider" type="range" min="1" max="6" />
+              <span class="sim-preview__value">{{ params.level }}</span>
+            </label>
+          </template>
+          <template v-else-if="format === 'webp'">
+            <label class="sim-preview__check">
+              <input v-model="params.lossless" class="b3-switch" type="checkbox" />
+              {{ strings.lossless }}
+            </label>
+            <label v-if="!params.lossless"
+              >{{ strings.quality }}
+              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
+              <span class="sim-preview__value">{{ params.quality }}</span>
+            </label>
+            <label
+              >{{ strings.method }}
+              <input v-model.number="params.method" class="b3-slider" type="range" min="0" max="6" />
+              <span class="sim-preview__value">{{ params.method }}</span>
+            </label>
+          </template>
+          <template v-else-if="format === 'avif'">
+            <label class="sim-preview__check">
+              <input v-model="params.lossless" class="b3-switch" type="checkbox" />
+              {{ strings.lossless }}
+            </label>
+            <label v-if="!params.lossless"
+              >{{ strings.quality }}
+              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
+              <span class="sim-preview__value">{{ params.quality }}</span>
+            </label>
+          </template>
+          <button class="b3-button b3-button--outline" :disabled="compressing" @click="onRecompressClick">
+            {{ strings.recompress }}
+          </button>
+        </div>
+      </div>
+      <div class="sim-preview__actions">
+        <button class="b3-button b3-button--outline" @click="onCancel">{{ strings.cancel }}</button>
+        <button class="b3-button" @click="onConfirm">{{ strings.confirm }}</button>
+      </div>
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { formatBytes } from './preview';
 
 // 注意：props 类型内联声明。defineProps<T>() 引用跨文件导入的接口时，
@@ -126,6 +154,8 @@ const props = defineProps<{
     level: string;
     lossless: string;
     recompress: string;
+    vertical: string;
+    horizontal: string;
   };
 }>();
 
@@ -134,6 +164,13 @@ const emit = defineEmits<{
   cancel: [];
   recompress: [];
 }>();
+// 布局自适应初值：横图（宽/高 > 1.2）适合上下堆叠（每张图更大），
+// 竖图/方图适合左右对比（两图完整可见且同高对齐）；工具栏可手动切换
+const layout = ref<'vertical' | 'horizontal'>(props.width / props.height > 1.2 ? 'vertical' : 'horizontal');
+
+// 信息行显示用格式名：由机器值派生（不设单独的 formatLabel prop，避免双数据源）
+const FORMAT_NAMES: Record<string, string> = { jpeg: 'JPEG', png: 'PNG', webp: 'WebP', avif: 'AVIF' };
+const formatName = computed(() => FORMAT_NAMES[props.format] ?? props.format.toUpperCase());
 
 const originalSizeLabel = computed(() => formatBytes(props.originalSize));
 const productSizeLabel = computed(() => formatBytes(props.productSize));
@@ -147,7 +184,6 @@ const onConfirm = () => emit('confirm');
 const onCancel = () => emit('cancel');
 const onRecompressClick = () => emit('recompress');
 </script>
-
 <style lang="scss" scoped>
 .sim-preview {
   display: flex;
@@ -157,29 +193,46 @@ const onRecompressClick = () => emit('recompress');
   height: 100%;
   box-sizing: border-box;
 
-  // 上方滚动容器：内容超出时滚动，底栏不随动
+  // 上方滚动容器：仅图片区可能滚动，底栏（参数+按钮）固定不随动
   &__body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
 
+  &__toolbar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+
+    .b3-button.is-active {
+      background: var(--b3-theme-primary);
+      color: var(--b3-theme-primary-text);
+    }
+  }
+  // 图片区不参与 flex 收缩（上下堆叠保持自然高度，溢出由 __body 滚动）；
+  // 左右模式才等高填充（flex:1 + min-height:0，两图 contain 完整可见）
   &__images {
     display: flex;
     flex-direction: column;
     gap: 12px;
 
+    &.is-horizontal {
+      flex: 1;
+      min-height: 0;
+      flex-direction: row;
+    }
+
     figure {
       margin: 0;
+      display: flex;
+      flex-direction: column;
 
       img {
-        // 宽度撑满（99% 预留纵向滚动条）、高度按原始比例自适应；溢出交给 __body 滚动处理
         display: block;
-        width: 99%;
-        height: auto;
         border: 1px solid var(--b3-border-color);
         border-radius: var(--b3-border-radius);
         background: var(--b3-theme-background);
@@ -192,68 +245,93 @@ const onRecompressClick = () => emit('recompress');
         padding-top: 4px;
       }
     }
-  }
+    // 上下堆叠：宽度撑满（99% 预留纵向滚动条）、高度自适应，溢出走 __body 滚动
+    &.is-vertical figure img {
+      width: 99%;
+      height: auto;
+    }
 
+    // 左右对比：两图各占一半宽、等高 contain，完整可见且同高对齐
+    &.is-horizontal figure {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+
+      img {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    }
+  }
+  // 信息行：处理前后对比（大小/节省/尺寸/格式），随图片区底部展示
   &__info {
+    flex: none;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 16px;
+    gap: 4px 16px;
     font-size: 12px;
     color: var(--b3-theme-on-surface);
+
+    b {
+      font-weight: 500;
+      margin-right: 4px;
+      color: var(--b3-theme-on-background);
+    }
+  }
+
+  // 固定底栏：参数 + 按钮，常驻可见
+  &__footer {
+    flex: none;
+    border-top: 1px solid var(--b3-border-color);
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   &__params {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    border: 1px solid var(--b3-border-color);
-    border-radius: var(--b3-border-radius);
-    padding: 10px;
-
+    gap: 6px;
+    font-size: 12px;
+    color: var(--b3-theme-on-surface);
     &-title {
-      font-size: 12px;
       font-weight: bold;
-      color: var(--b3-theme-on-surface);
     }
 
     .sim-preview__fields {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
 
       label {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        font-size: 13px;
+        gap: 6px;
 
         .b3-slider {
-          flex: 1;
-          max-width: 220px;
-        }
-
-        .sim-preview__value {
-          min-width: 36px;
-          text-align: right;
-          font-size: 12px;
-          color: var(--b3-theme-on-surface);
+          width: 140px;
         }
 
         .b3-select {
-          min-width: 110px;
+          max-width: 110px;
         }
+      }
+
+      .sim-preview__value {
+        min-width: 28px;
+        text-align: right;
       }
     }
   }
-
   &__actions {
-    flex: none;
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid var(--b3-border-color);
   }
 }
 </style>
