@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "displayName": {
+    "default": "Image Manager",
+    "zh-CN": "图片管理器"
+  },
+  "description": {
+    "default": "Manage images in SiYuan documents",
+    "zh-CN": "管理思源笔记文档中的图片"
+  },
+  "keywords": [],
+  "icon": "icon.png",
+  "preview": "preview.png"
+}

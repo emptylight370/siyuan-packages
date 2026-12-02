@@ -48,7 +48,57 @@
 
 ## 剩余待办（动工时核对）
 
-1. **构建 spike**（F，最阻塞）：vite 里打包 Worker + 一个 jsquash 格式，验证产物路径与 wasm 可达，再全面动工
-2. **Dialog 构造参数**（E）：对照 format-helper 先例
-3. **jsquash 各包 README**（G）：固化 init 方式与 §4 参数表
-4. 加密笔记本检测的落地方式：`?box=` 解析 box 加密状态，或首次 `getFile` 收到 202 后降级为跳过（后者更简单，MVP 采此）
+1. **构建 spike**（F，最阻塞）：✅ 已完成（2026-11-30，见下方「构建 spike 结论」）
+2. **Dialog 构造参数**（E）：✅ 已按 plugin-sample.md §12 用法实现（`new Dialog({title, content, width, height})` + `dialog.element` 挂载 Vue），运行时行为待思源环境验证
+3. **jsquash 各包 README**（G）：✅ 已按 node_modules 实测版本的类型声明核对（结论写入 `src/worker/adapters/jsquash.ts` 头注释）
+4. 加密笔记本检测的落地方式：`?box=` 解析 box 加密状态，或首次 `getFile` 收到 202 后降级为跳过（后者更简单，MVP 采此——`readWorkspaceFile` 已按此实现）
+
+## 构建 spike 结论（2026-11-30）
+
+产物形态：完全自包含——`dist/index.js`（8.2 MB，gzip 2.8 MB）内含 inline worker（blob URL）与全部 wasm（data URI ×8），无外部 worker/wasm/chunk 文件。
+
+关键决策：
+
+1. jsquash 顶层入口不可用：`@jsquash/avif` index → encode.js 引用 MT 构建，即使运行时走 ST，rolldown 也会 emit 4.6 MB 的 pthread worker 文件——avif/oxipng 直连 ST 子路径，avif 包装语义在适配器内复刻
+2. blob worker 无法解析外部 chunk 相对路径——worker 内动态 import 全部合并（rolldown 用 `codeSplitting: false`）
+3. worker.format 用 `es`（blob worker 中 `import.meta` 仅 module worker 合法）
+4. MT / pthread 全部排除：思源无 COOP/COEP，SharedArrayBuffer 不可用
+5. 体积大头是 avif enc wasm（base64 ~4.7 MB）
+
+## 管线冒烟验证（2026-11-30，Node 26 临时脚本，用后即删）
+
+oxipng L2：1200×800 合成图 1.5 MB → 23 KB，输出有效；mozjpeg q80/progressive/420 返回 `ArrayBuffer`（不是 Uint8Array，适配器已按此处理），78 KB。`no-gain` 判定为预期行为（源图已是较优压缩时产物不缩小），UX 改为 info 提示「图片已接近最优压缩，本次未修改文件」而非错误。部署后如仍提示 no-gain，说明测试图确实已接近最优（已优化过的 PNG 截图、低质量 JPEG），可换大尺寸照片类源图验证；优化后续做（更小构建或 wasm 外置，需先解决插件 base URL 可靠解析）。
+
+## Bug 记录：transfer 后 detached buffer 导致恒 no-gain（2026-12-01 修复）
+
+compress() 以 transferable 方式把 read.data.buffer 移交给 Worker，之后主线程的 read.data 即 detached（byteLength = 0）。而 validateOutput 的 originalSize 与预览面板的 originalSize 都在 await compress 之后才取 read.data.length，恒为 0，导致所有图片误判 no-gain。修复：transfer 前用局部常量保存 originalSize（src/index.ts）。管线本身经 Node 冒烟验证无问题：网页典型 JPEG（q90/444/baseline）→ q80/progressive/420 收益 75.7%；webp q85 → q80/m4 收益 21.3%（转 JPEG 可达 45.5%）。
+
+## 进度更新（2026-12-01）
+
+- 用户实测：写入与 reloadProtyle 刷新成功，未出现失败场景
+- 确认项补充：文档级 assets 引用含 ?box 参数（用户确认）
+- read.ts 改为候选路径探测：无 ?box= 走全局 /data/assets；有 ?box= 依次探测笔记本级 /data/<box>/assets 与文档级 /data/<box>/<docDir>/assets（docDir 取自 protyle.path），写回用实际命中路径
+- 已知边界：跨文档引用其他文档 assets 目录的图片会探测失败并提示跳过，不误写
+- 新增：压缩中 showMessage 提示；预览对话框移动端 92vw/92vh
+- 预览面板布局定稿：上下排列、宽度 99%（预留纵向滚动条）、高度自适应、__body 滚动、底栏固定（container 显式 flex 化 + 固定 80vh/92vh）
+
+## 参数面板与重新压缩（2026-12-01 新增）
+
+- 预览面板新增「压缩参数」区（按格式渲染：jpeg 质量/渐进式/色度抽样、png 优化级别、webp 质量/编码力度、avif 质量/无损）与「重新压缩」按钮
+- 数据流：index.ts 构造 reactive PreviewData（含 params 副本）传入 preview.ts；重新压缩以保留的原始字节副本重跑 Worker，校验通过后就地更新预览（失败/无收益保留当前产物并提示）
+- 应用时把面板调好的参数写回 settings.params[format] 并 saveSettings 持久化为该格式默认值
+- 压缩客户端不再 transfer 字节（structured clone），原始字节可复用；jpeg quality 口径统一为 0-100
+
+## 决策记录（2026-12-01）
+
+- 弹窗内参数为**单次值**：不写回 settings（「应用」只写文件），全局默认值由后续设置面板调整
+- 用例模块拆分：单张压缩全流程从 index.ts 抽出为 `src/core/single-image.ts`（compressSingleImage + recompress/applyResult 辅助），入口类只保留生命周期、菜单注册与 ctx 组装；批量模式（阶段二）复用读取/检测/压缩/校验/写回各步骤
+- compress 客户端不再 transfer 字节（structured clone），原始字节可重复用于重新压缩
+
+## Bug 记录：根组件 props 快照导致弹窗数值不刷新（2026-12-01 修复）
+
+Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后续修改），把 reactive 的 PreviewData 直接传给 createApp 后，重新压缩对字段的更新不会反映到弹窗——表现为「重新压缩无表现、大小比较不刷新」。修复：preview.ts 改用渲染函数挂载（setup 返回 `() => h(PreviewDialog, { ...data })`），每次渲染从 reactive 数据展开，重新压缩的字段更新即时生效。连带确认：重新压缩的进度提示（开始/完成 showMessage）与滑条数值指示器已就位。
+
+## 有损/无损模式开关（2026-12-02 新增）
+
+按 codec 实际能力（node_modules 类型声明核对）：jpeg 仅无损不可能（mozjpeg 有损重编码器）、png 仅无损（oxipng）、webp/avif 双模式。WebpParams 新增 lossless 开关（libwebp lossless=1，quality 不参与编码，适配器传 lossless: 1/0）；avif 的 lossless 已有。预览面板：webp/avif 增加无损开关，无损时隐藏质量滑条（lossless 下 quality 无意义）；png/jpeg 参数区保持单一模式不变。默认 webp lossless=false。schemaVersion 保持 1（loadSettings 按字段合并，旧存储缺字段自动回落默认）。

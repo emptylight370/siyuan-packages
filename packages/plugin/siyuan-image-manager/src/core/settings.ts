@@ -1,0 +1,95 @@
+// 参数模型：每格式默认参数 + saveData/loadData 持久化（带 schemaVersion）。
+// 参数口径与压缩器一致（jpeg/webp/avif quality 均 0–100），预览面板的参数编辑
+// 直接读写 settings.params 对应项，「应用」时持久化。
+// TODO(确认项 G)：encode options 字段名已按 node_modules 实测版本核对（见适配器头注释）。
+
+export type { CompressibleFormat } from './format';
+
+import type { CompressibleFormat } from './format';
+
+export const SETTINGS_SCHEMA_VERSION = 1;
+
+/** 主存储槽名：SDK 1.3.0 起 loadData/saveData 必填 storageName */
+export const SETTINGS_STORAGE_KEY = 'siyuan-image-manager';
+
+export interface JpegParams {
+    /** 0–100（mozjpeg 口径） */
+    quality: number;
+    progressive: boolean;
+    /** 'auto' | '444' | '420' | '411'（422 无法表达，见适配器注释） */
+    chromaSubsampling: string;
+}
+
+export interface PngParams {
+    /** oxipng 优化级别 1–6 */
+    level: number;
+}
+
+export interface WebpParams {
+    /** 无损模式（libwebp lossless=1，此时 quality 不参与编码） */
+    lossless: boolean;
+    /** 0–100（libwebp 口径） */
+    quality: number;
+    /** 编码力度 0–6 */
+    method: number;
+}
+
+export interface AvifParams {
+    /** 0–100（libavif 口径） */
+    quality: number;
+    lossless: boolean;
+}
+
+export interface FormatParams {
+    jpeg: JpegParams;
+    png: PngParams;
+    webp: WebpParams;
+    avif: AvifParams;
+}
+
+export type CompressParamsOf<F extends CompressibleFormat> = FormatParams[F];
+
+export const DEFAULT_PARAMS: FormatParams = {
+    jpeg: { quality: 80, progressive: true, chromaSubsampling: '420' },
+    png: { level: 2 },
+    webp: { lossless: false, quality: 80, method: 4 },
+    avif: { quality: 60, lossless: false },
+};
+
+export function defaultSettings(): StoredSettings {
+    return { schemaVersion: SETTINGS_SCHEMA_VERSION, params: structuredClone(DEFAULT_PARAMS) };
+}
+
+export interface StoredSettings {
+    schemaVersion: number;
+    params: FormatParams;
+}
+
+/** 读取持久化设置并与默认值浅合并（缺字段回落默认，schema 不匹配时整体回落）。 */
+export async function loadSettings(plugin: {
+    loadData: (storageName: string) => Promise<any>;
+}): Promise<StoredSettings> {
+    const defaults = defaultSettings();
+    try {
+        const stored = (await plugin.loadData(SETTINGS_STORAGE_KEY)) as Partial<StoredSettings> | null;
+        if (!stored || stored.schemaVersion !== SETTINGS_SCHEMA_VERSION || !stored.params) return defaults;
+        const params = defaults.params;
+        for (const key of Object.keys(params) as (keyof FormatParams)[]) {
+            Object.assign(params[key], stored.params?.[key] ?? {});
+        }
+        return { schemaVersion: SETTINGS_SCHEMA_VERSION, params };
+    } catch {
+        return defaults;
+    }
+}
+
+export async function saveSettings(
+    plugin: { saveData: (storageName: string, content: any) => Promise<any> },
+    settings: StoredSettings,
+): Promise<void> {
+    await plugin.saveData(SETTINGS_STORAGE_KEY, settings);
+}
+
+export function paramsFor(settings: StoredSettings, format: CompressibleFormat): FormatParams[CompressibleFormat] {
+    return settings.params[format];
+}

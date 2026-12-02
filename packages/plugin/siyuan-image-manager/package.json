@@ -1,0 +1,31 @@
+{
+  "name": "siyuan-image-manager",
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint . --fix",
+    "dev": "vite build --watch",
+    "build": "vite build",
+    "clean": "rimraf dist package.zip"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/jpeg": "^1.6.0",
+    "@jsquash/oxipng": "^2.3.0",
+    "@jsquash/png": "^3.1.1",
+    "@jsquash/webp": "^1.5.0",
+    "@vitejs/plugin-vue": "catalog:",
+    "fast-glob": "catalog:",
+    "minimist": "catalog:",
+    "rimraf": "catalog:",
+    "sass": "catalog:",
+    "siyuan": "catalog:",
+    "sy-api": "workspace:*",
+    "sy-vite-component": "workspace:*",
+    "vite": "catalog:",
+    "vite-plugin-static-copy": "catalog:",
+    "vite-plugin-zip-pack": "catalog:",
+    "vue": "catalog:"
+  }
+}

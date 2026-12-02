@@ -1,0 +1,182 @@
+// 单张图片压缩用例：定位 → 读取 → 检测 → 压缩 → 校验 → 预览（参数/重新压缩）→ 写回 → 刷新。
+// 从 index.ts 抽出：入口类只保留生命周期与菜单注册；阶段二批量模式可复用
+// 读取/检测/压缩/校验/写回各步骤（预览 UI 为单张模式独有）。
+// 弹窗内调整的参数仅本次生效（单次值）；全局默认值经插件设置面板调整（后续实现）。
+import { showMessage, type IProtyle } from 'siyuan';
+import { reactive } from 'vue';
+import { CompressService, type CompressOutcome } from './compress';
+import { detectImage, sniffFormat } from './format';
+import { readFileFromCandidates, resolveStoragePath } from './read';
+import { paramsFor, type StoredSettings } from './settings';
+import { validateOutput } from './validate';
+import { writeWorkspaceFile } from './writeback';
+import { formatBytes, showPreviewDialog, type PreviewData } from '@/ui/preview';
+type SupportedFormat = 'jpeg' | 'png' | 'webp' | 'avif';
+
+export interface SingleImageContext {
+    settings: StoredSettings;
+    /** 插件 i18n */
+    i18n: Record<string, string>;
+    /** 共享 Worker 压缩服务（串行队列） */
+    compressService: CompressService;
+    isMobile: boolean;
+}
+
+export async function compressSingleImage(ctx: SingleImageContext, src: string, protyle: IProtyle): Promise<void> {
+    const i18n = ctx.i18n;
+    const resolved = resolveStoragePath(src, protyle.path?.replace(/.sy$/i, ''));
+    if (!resolved) {
+        showMessage(i18n.unsupportedPath, 6000, 'error');
+        return;
+    }
+
+    const read = await readFileFromCandidates(resolved.candidates);
+    if (!read) {
+        // 加密笔记本资源被内核拒绝（code -3）也会走这里
+        showMessage(i18n.readFailed, 6000, 'error');
+        return;
+    }
+    const detect = detectImage(sniffFormat(read.data));
+    if (detect.status === 'skipped') {
+        showMessage(detect.reason === 'animated' ? i18n.skippedAnimated : i18n.skippedUnsupported, 6000, 'info');
+        return;
+    }
+    if (detect.status === 'phase2') {
+        showMessage(i18n.skippedPhase2, 6000, 'info');
+        return;
+    }
+    const format = detect.format as SupportedFormat;
+
+    showMessage(i18n.compressing, 6000, 'info');
+    // 原始大小在读取后立即保存；原始字节保留一份供「重新压缩」重复使用
+    const originalSize = read.data.length;
+    const originalBytes = read.data;
+    const originalUrl = URL.createObjectURL(
+        new Blob([originalBytes.slice().buffer as ArrayBuffer], { type: `image/${format}` }),
+    );
+
+    // 当前生效产物（重新压缩后更新）
+    let current: CompressOutcome;
+    try {
+        current = await ctx.compressService.compress(format, originalBytes, paramsFor(ctx.settings, format));
+    } catch (err) {
+        URL.revokeObjectURL(originalUrl);
+        showMessage(`${i18n.compressFailed}: ${String(err)}`, 6000, 'error');
+        return;
+    }
+    const check = validateOutput(
+        current.product,
+        { format, width: current.width, height: current.height },
+        originalSize,
+    );
+    if (!check.ok) {
+        URL.revokeObjectURL(originalUrl);
+        // no-gain 是良性结果（源文件已接近最优压缩），按提示而非错误处理
+        if (check.reason === 'no-gain') {
+            showMessage(i18n.noGain, 6000, 'info');
+            return;
+        }
+        showMessage(`${i18n.compressFailed}: ${check.reason}`, 6000, 'error');
+        return;
+    }
+    // 预览数据（reactive）：参数面板直接编辑 params（仅本次生效），重新压缩后更新产物字段
+    const preview = reactive<PreviewData>({
+        originalUrl,
+        productUrl: URL.createObjectURL(
+            new Blob([current.product.slice().buffer as ArrayBuffer], { type: `image/${format}` }),
+        ),
+        originalSize,
+        productSize: current.product.length,
+        width: current.width,
+        height: current.height,
+        format,
+        params: reactive(structuredClone(paramsFor(ctx.settings, format))) as unknown as Record<string, unknown>,
+        compressing: false,
+        strings: {
+            title: i18n.previewTitle,
+            confirm: i18n.previewConfirm,
+            cancel: i18n.previewCancel,
+            before: i18n.previewBefore,
+            after: i18n.previewAfter,
+            originalSize: i18n.previewOriginalSize,
+            newSize: i18n.previewNewSize,
+            saved: i18n.previewSaved,
+            dimensions: i18n.previewDimensions,
+            format: i18n.previewFormat,
+            params: i18n.previewParams,
+            quality: i18n.paramQuality,
+            progressive: i18n.paramProgressive,
+            subsampling: i18n.paramSubsampling,
+            method: i18n.paramMethod,
+            level: i18n.paramLevel,
+            lossless: i18n.paramLossless,
+            recompress: i18n.paramRecompress,
+        },
+    });
+    const confirmed = await showPreviewDialog(preview, {
+        mobile: ctx.isMobile,
+        onConfirm: () => {
+            void applyResult(ctx, protyle, read.storagePath, resolved.fileName, current);
+        },
+        onRecompress: () => {
+            void recompress(ctx, format, originalBytes, originalSize, preview);
+        },
+    });
+    URL.revokeObjectURL(originalUrl);
+    URL.revokeObjectURL(preview.productUrl);
+    if (!confirmed) return;
+}
+/** 以面板中的当前参数重新压缩，就地更新预览数据（校验失败/无收益时保留当前产物并提示）。 */
+async function recompress(
+    ctx: SingleImageContext,
+    format: SupportedFormat,
+    originalBytes: Uint8Array,
+    originalSize: number,
+    pv: PreviewData,
+): Promise<void> {
+    pv.compressing = true;
+    // 进度反馈：开始/完成各提示一次，用于确认重新压缩是否真正触发
+    showMessage(ctx.i18n.compressing, 6000, 'info');
+    try {
+        // pv.params 是 Vue reactive Proxy，无法被 postMessage structured clone，
+        // 展开为普通对象（字段均为原始值）再传给 Worker
+        const params = { ...pv.params } as unknown as Parameters<CompressService['compress']>[2];
+        const next = await ctx.compressService.compress(format, originalBytes, params);
+        const check = validateOutput(next.product, { format, width: next.width, height: next.height }, originalSize);
+        if (!check.ok) {
+            const msg = check.reason === 'no-gain' ? ctx.i18n.noGain : `${ctx.i18n.compressFailed}: ${check.reason}`;
+            showMessage(msg, 6000, 'info');
+            return;
+        }
+        const newUrl = URL.createObjectURL(
+            new Blob([next.product.slice().buffer as ArrayBuffer], { type: `image/${format}` }),
+        );
+        URL.revokeObjectURL(pv.productUrl);
+        pv.productUrl = newUrl;
+        pv.productSize = next.product.length;
+        pv.width = next.width;
+        pv.height = next.height;
+        showMessage(`${ctx.i18n.previewNewSize}: ${formatBytes(next.product.length)}`, 4000, 'info');
+    } catch (err) {
+        showMessage(`${ctx.i18n.compressFailed}: ${String(err)}`, 6000, 'error');
+    } finally {
+        pv.compressing = false;
+    }
+}
+
+/** 应用预览结果：写回实际命中路径 → 刷新编辑器（弹窗参数为单次值，不写回设置）。 */
+async function applyResult(
+    ctx: SingleImageContext,
+    protyle: IProtyle,
+    storagePath: string,
+    fileName: string,
+    current: CompressOutcome,
+): Promise<void> {
+    const write = await writeWorkspaceFile(storagePath, fileName, current.product);
+    if (!write.ok) {
+        showMessage(`${ctx.i18n.writeFailed}: ${write.reason}`, 6000, 'error');
+        return;
+    }
+    protyle.getInstance().reload(true);
+    showMessage(ctx.i18n.compressDone, 4000, 'info');
+}
