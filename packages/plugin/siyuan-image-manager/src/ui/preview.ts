@@ -36,6 +36,19 @@ export interface PreviewStrings {
     trellisLoops: string;
     sharpYuv: string;
     nearLossless: string;
+    qualityTip: string;
+    progressiveTip: string;
+    subsamplingTip: string;
+    trellisTip: string;
+    trellisLoopsTip: string;
+    levelTip: string;
+    losslessTip: string;
+    methodTip: string;
+    sharpYuvTip: string;
+    nearLosslessTip: string;
+    avifQualityTip: string;
+    formatJpegTip: string;
+    formatPngTip: string;
 }
 
 export type PreviewData = {

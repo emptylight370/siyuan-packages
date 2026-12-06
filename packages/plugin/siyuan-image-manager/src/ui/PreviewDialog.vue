@@ -46,6 +46,13 @@
           ><b>{{ strings.format }}</b
           >{{ formatName }}</span
         >
+        <span
+          v-if="formatTip"
+          class="b3-tooltips b3-tooltips__n sim-preview__help"
+          :aria-label="formatTip"
+          @click.stop.prevent
+          ><svg><use xlink:href="#iconHelp"></use></svg
+        ></span>
       </div>
     </div>
     <div class="sim-preview__footer">
@@ -60,15 +67,33 @@
           <template v-if="format === 'jpeg'">
             <label
               >{{ strings.quality }}
+              <span
+                class="b3-tooltips b3-tooltips__n sim-preview__help"
+                :aria-label="strings.qualityTip"
+                @click.stop.prevent
+                ><svg><use xlink:href="#iconHelp"></use></svg
+              ></span>
               <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
               <span class="sim-preview__value">{{ params.quality }}</span>
             </label>
             <label class="sim-preview__check">
               <input v-model="params.progressive" class="b3-switch" type="checkbox" />
               {{ strings.progressive }}
+              <span
+                class="b3-tooltips b3-tooltips__n sim-preview__help"
+                :aria-label="strings.progressiveTip"
+                @click.stop.prevent
+                ><svg><use xlink:href="#iconHelp"></use></svg
+              ></span>
             </label>
             <label class="sim-preview__check"
               >{{ strings.subsampling }}
+              <span
+                class="b3-tooltips b3-tooltips__n sim-preview__help"
+                :aria-label="strings.subsamplingTip"
+                @click.stop.prevent
+                ><svg><use xlink:href="#iconHelp"></use></svg
+              ></span>
               <select v-model="params.chromaSubsampling" class="b3-select">
                 <option value="auto">Auto</option>
                 <option value="444">4:4:4</option>
@@ -80,6 +105,12 @@
           <template v-else-if="format === 'png'">
             <label
               >{{ strings.level }}
+              <span
+                class="b3-tooltips b3-tooltips__n sim-preview__help"
+                :aria-label="strings.levelTip"
+                @click.stop.prevent
+                ><svg><use xlink:href="#iconHelp"></use></svg
+              ></span>
               <input v-model.number="params.level" class="b3-slider" type="range" min="1" max="6" />
               <span class="sim-preview__value">{{ params.level }}</span>
             </label>
@@ -88,6 +119,12 @@
             <label class="sim-preview__check">
               <input v-model="params.lossless" class="b3-switch" type="checkbox" />
               {{ strings.lossless }}
+              <span
+                class="b3-tooltips b3-tooltips__n sim-preview__help"
+                :aria-label="strings.losslessTip"
+                @click.stop.prevent
+                ><svg><use xlink:href="#iconHelp"></use></svg
+              ></span>
             </label>
             <label v-if="!params.lossless"
               >{{ strings.quality }}
@@ -96,6 +133,12 @@
             </label>
             <label
               >{{ strings.method }}
+              <span
+                class="b3-tooltips b3-tooltips__n sim-preview__help"
+                :aria-label="strings.methodTip"
+                @click.stop.prevent
+                ><svg><use xlink:href="#iconHelp"></use></svg
+              ></span>
               <input v-model.number="params.method" class="b3-slider" type="range" min="0" max="6" />
               <span class="sim-preview__value">{{ params.method }}</span>
             </label>
@@ -107,6 +150,12 @@
             </label>
             <label v-if="!params.lossless"
               >{{ strings.quality }}
+              <span
+                class="b3-tooltips b3-tooltips__n sim-preview__help"
+                :aria-label="strings.avifQualityTip"
+                @click.stop.prevent
+                ><svg><use xlink:href="#iconHelp"></use></svg
+              ></span>
               <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
               <span class="sim-preview__value">{{ params.quality }}</span>
             </label>
@@ -118,9 +167,21 @@
                 <label class="sim-preview__check">
                   <input v-model="params.trellisMultipass" class="b3-switch" type="checkbox" />
                   {{ strings.trellis }}
+                  <span
+                    class="b3-tooltips b3-tooltips__n sim-preview__help"
+                    :aria-label="strings.trellisTip"
+                    @click.stop.prevent
+                    ><svg><use xlink:href="#iconHelp"></use></svg
+                  ></span>
                 </label>
                 <label
                   >{{ strings.trellisLoops }}
+                  <span
+                    class="b3-tooltips b3-tooltips__n sim-preview__help"
+                    :aria-label="strings.trellisLoopsTip"
+                    @click.stop.prevent
+                    ><svg><use xlink:href="#iconHelp"></use></svg
+                  ></span>
                   <input v-model.number="params.trellisLoops" class="b3-slider" type="range" min="1" max="5" />
                   <span class="sim-preview__value">{{ params.trellisLoops }}</span>
                 </label>
@@ -129,9 +190,21 @@
                 <label class="sim-preview__check">
                   <input v-model="params.useSharpYuv" class="b3-switch" type="checkbox" />
                   {{ strings.sharpYuv }}
+                  <span
+                    class="b3-tooltips b3-tooltips__n sim-preview__help"
+                    :aria-label="strings.sharpYuvTip"
+                    @click.stop.prevent
+                    ><svg><use xlink:href="#iconHelp"></use></svg
+                  ></span>
                 </label>
                 <label v-if="params.lossless"
                   >{{ strings.nearLossless }}
+                  <span
+                    class="b3-tooltips b3-tooltips__n sim-preview__help"
+                    :aria-label="strings.nearLosslessTip"
+                    @click.stop.prevent
+                    ><svg><use xlink:href="#iconHelp"></use></svg
+                  ></span>
                   <input v-model.number="params.nearLossless" class="b3-slider" type="range" min="0" max="100" />
                   <span class="sim-preview__value">{{ params.nearLossless }}</span>
                 </label>
@@ -194,6 +267,19 @@ const props = defineProps<{
     trellisLoops: string;
     sharpYuv: string;
     nearLossless: string;
+    qualityTip: string;
+    progressiveTip: string;
+    subsamplingTip: string;
+    trellisTip: string;
+    trellisLoopsTip: string;
+    levelTip: string;
+    losslessTip: string;
+    methodTip: string;
+    sharpYuvTip: string;
+    nearLosslessTip: string;
+    avifQualityTip: string;
+    formatJpegTip: string;
+    formatPngTip: string;
   };
 }>();
 
@@ -217,6 +303,13 @@ const onAdvToggle = (e: Event) => {
 // 信息行显示用格式名：由机器值派生（不设单独的 formatLabel prop，避免双数据源）
 const FORMAT_NAMES: Record<string, string> = { jpeg: 'JPEG', png: 'PNG', webp: 'WebP', avif: 'AVIF' };
 const formatName = computed(() => FORMAT_NAMES[props.format] ?? props.format.toUpperCase());
+
+// 格式级整体说明（仅 jpeg/png 提供了文案；webp/avif 无）
+const formatTip = computed(() => {
+  if (props.format === 'jpeg') return props.strings.formatJpegTip;
+  if (props.format === 'png') return props.strings.formatPngTip;
+  return '';
+});
 
 const originalSizeLabel = computed(() => formatBytes(props.originalSize));
 const productSizeLabel = computed(() => formatBytes(props.productSize));
@@ -325,6 +418,23 @@ const onRecompressClick = () => emit('recompress');
       font-weight: 500;
       margin-right: 4px;
       color: var(--b3-theme-on-background);
+    }
+  }
+
+  // 问号说明图标：b3-tooltips 的锚点（方向统一 __n 顶部弹出）
+  &__help {
+    display: inline-flex;
+    width: 12px;
+    height: 12px;
+    margin-left: 2px;
+    flex-shrink: 0;
+    vertical-align: middle;
+    fill: var(--b3-theme-on-surface);
+    cursor: help;
+
+    svg {
+      width: 100%;
+      height: 100%;
     }
   }
 
