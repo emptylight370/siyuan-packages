@@ -2,6 +2,7 @@ monorepo_root = true
 
 [monorepo]
 config_roots = ["packages/plugin/*", "packages/lib/*"]
+lockfile = true
 
 [tools]
 git-cliff = "latest"
