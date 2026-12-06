@@ -108,3 +108,19 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 - 图片区布局自适应初值按宽高比选择：横图（宽/高 > 1.2）上下堆叠（每张图更大），竖图/方图左右对比（两图完整可见且同高对齐，object-fit: contain）；工具栏提供「上下排列 / 左右对比」手动切换
 - 参数面板从滚动区迁入固定底栏（与按钮常驻）：「调参 → 重新压缩 → 看图」迭代不再需要滚动
 - 结构：__body（工具栏 + 图片区，唯一滚动区）→ __footer（params + actions，flex none）
+
+## 构建产物体积优化（2026-12-06，方案 B 落地）
+
+背景：index.js 曾达 7.85MB——rolldown 的 worker 构建对 glue 内 new URL(x.wasm, import.meta.url) 静态资产引用一律内联为 data URI（assetsInlineLimit 在 worker 构建不生效），且 blob worker 模式下这是正确性必需（blob base 无法解析相对路径）。
+
+落地形态（全链实测验证）：
+
+1. Worker 外置：?worker&inline 改 ?worker&url（真实文件 dist/assets/compress.worker-*.js）；主包输出为 CJS，import.meta 不可用，worker URL 按思源部署约定构造：{origin}/plugins/{pluginName}/assets/<basename>（pluginName 由 index.ts 传入 CompressService）
+2. wasmExternalize() vite 插件：把 @jsquash glue 的 wasm 引用改写为非字面量（const __simWasmFileN = "..." + new URL(ident, import.meta.url)），脱离 rolldown 静态资产分析；需通过 worker.plugins 注入（worker 构建默认不跑包级插件）；正则需兼容双/单引号（oxipng glue 是单引号）
+
+3. wasm 文件由 viteStaticCopy 平铺复制到 dist/assets/（rename: { stripBase: true }——该版本无 structured 选项；仅 ST 变体 8 个，pkg-parallel 与 @jsquash/png 排除）
+4. 允许 worker codeSplitting：webp 的 simd/非 simd 动态 chunk 拆分（各约 20KB），运行时相对 worker URL 解析
+
+结果：index.js 7.85MB 改为 89KB（-98.9%）；启动仅加载 index.js；worker（98KB）与 wasm（按格式 135KB~3.4MB）在首次压缩时加载并被浏览器缓存；package.zip 含全部 assets。
+
+运行时 URL 约定（隐性依赖）：内核把 data/plugins/<name>/ 伺服在 /plugins/<name>/，wasm 必须与 worker chunk 同目录（assets/ 平铺）。

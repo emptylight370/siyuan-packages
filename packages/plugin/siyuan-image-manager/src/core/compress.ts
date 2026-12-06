@@ -1,8 +1,15 @@
-// 压缩客户端：inline Worker（?worker&inline，blob URL 加载，无产物路径解析问题）+
+// 压缩客户端：外置 Worker（?worker，产物为 dist/assets 下的真实文件）+
 // 串行队列（一次只处理一张，对应设计「多图串行」约定）。
+// 外置的收益：worker 代码与 8 个 wasm codec 以独立文件存在 dist（约 8MB），
+// index.js 仅剩主线程代码（~100KB），思源启动加载大幅减轻；wasm 在对应格式
+// 首次压缩时才由 worker fetch（emscripten glue 的 new URL(asset, import.meta.url)
+// 在外置 module worker 中基于真实 URL 解析 ✓），且被浏览器缓存。
 // 原始字节经 structured clone 传入 Worker（不用 transfer），调用方仍可复用——预览面板的「重新压缩」依赖此语义。
 
-import CompressWorker from '../worker/compress.worker?worker&inline';
+// ?worker&url：产物为 dist/assets 下的真实 worker 文件，import 仅用于触发构建产物生成
+// （其导出的 URL 是根绝对路径，不能直接用——思源插件部署在 /plugins/<name>/ 下）；
+// 主包输出为 CJS（import.meta 会被替换为 {}），因此用思源固定的插件部署路径约定构造 URL。
+import workerUrl from '../worker/compress.worker?worker&url';
 import type { CompressParams } from '../worker/protocol';
 import type { CompressibleFormat } from './settings';
 
@@ -18,8 +25,13 @@ export class CompressService {
     private readonly pending = new Map<number, { resolve: (v: CompressOutcome) => void; reject: (e: Error) => void }>();
     private queueTail: Promise<unknown> = Promise.resolve();
 
-    constructor() {
-        this.worker = new CompressWorker();
+    constructor(pluginName: string) {
+        // 思源内核把工作空间 data/plugins/<插件名>/ 伺服在 /plugins/<插件名>/ 下，
+        // worker 与 wasm 都由构建复制到该目录的 assets/ 内；?worker&url 的导出值
+        // 形如 /assets/<name>-<hash>.js（根绝对路径），取 basename 拼回插件真实路径
+        const workerFile = workerUrl.split('/').pop() ?? '';
+        const url = `${location.origin}/plugins/${pluginName}/assets/${workerFile}`;
+        this.worker = new Worker(url, { type: 'module', name: 'siyuan-image-manager-compress' });
         this.worker.onmessage = (event: MessageEvent) => {
             const msg = event.data;
             if (msg.type === 'result' || msg.type === 'error') this.settle(msg);

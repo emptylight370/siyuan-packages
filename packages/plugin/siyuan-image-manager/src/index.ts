@@ -98,7 +98,7 @@ export default class ImageManager extends Plugin {
     };
 
     private ensureService(): CompressService {
-        this.compressService ??= new CompressService();
+        this.compressService ??= new CompressService(this.name);
         return this.compressService;
     }
 
