@@ -69,15 +69,16 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
         { format, width: current.width, height: current.height },
         originalSize,
     );
-    if (!check.ok) {
+    // no-gain 也打开预览窗口：让用户看到当前产物并调低参数重试
+    // （无收益时应用被拦截，见 onConfirm）；其余校验失败（格式/尺寸异常等）仍直接中止
+    let hasGain = check.ok;
+    if (!check.ok && check.reason !== 'no-gain') {
         URL.revokeObjectURL(originalUrl);
-        // no-gain 是良性结果（源文件已接近最优压缩），按提示而非错误处理
-        if (check.reason === 'no-gain') {
-            showMessage(i18n.noGain, 6000, 'info');
-            return;
-        }
         showMessage(`${i18n.compressFailed}: ${check.reason}`, 6000, 'error');
         return;
+    }
+    if (!check.ok) {
+        showMessage(i18n.noGain, 6000, 'info');
     }
     // 预览数据（reactive）：参数面板直接编辑 params（仅本次生效），重新压缩后更新产物字段
     const preview = reactive<PreviewData>({
@@ -118,24 +119,36 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
     const confirmed = await showPreviewDialog(preview, {
         mobile: ctx.isMobile,
         onConfirm: () => {
+            // 当前产物无收益（重压缩后仍 ≥ 原图）时禁止写回，保持弹窗打开继续调参
+            if (!hasGain) {
+                showMessage(i18n.noGain, 6000, 'info');
+                return false;
+            }
             void applyResult(ctx, protyle, read.storagePath, resolved.fileName, current);
+            return undefined;
         },
         onRecompress: () => {
-            void recompress(ctx, format, originalBytes, originalSize, preview);
+            void recompress(ctx, format, originalBytes, originalSize, preview).then((next) => {
+                // 重新压缩成功才更新写回目标与收益状态
+                if (next) {
+                    current = next;
+                    hasGain = true;
+                }
+            });
         },
     });
     URL.revokeObjectURL(originalUrl);
     URL.revokeObjectURL(preview.productUrl);
     if (!confirmed) return;
 }
-/** 以面板中的当前参数重新压缩，就地更新预览数据（校验失败/无收益时保留当前产物并提示）。 */
+/** 以面板中的当前参数重新压缩，就地更新预览数据；返回新产物（校验失败/无收益时保留当前产物并返回 null），供调用方更新写回目标。 */
 async function recompress(
     ctx: SingleImageContext,
     format: SupportedFormat,
     originalBytes: Uint8Array,
     originalSize: number,
     pv: PreviewData,
-): Promise<void> {
+): Promise<CompressOutcome | null> {
     pv.compressing = true;
     // 进度反馈：开始/完成各提示一次，用于确认重新压缩是否真正触发
     showMessage(ctx.i18n.compressing, 6000, 'info');
@@ -148,7 +161,7 @@ async function recompress(
         if (!check.ok) {
             const msg = check.reason === 'no-gain' ? ctx.i18n.noGain : `${ctx.i18n.compressFailed}: ${check.reason}`;
             showMessage(msg, 6000, 'info');
-            return;
+            return null;
         }
         const newUrl = URL.createObjectURL(
             new Blob([next.product.slice().buffer as ArrayBuffer], { type: `image/${format}` }),
@@ -159,8 +172,10 @@ async function recompress(
         pv.width = next.width;
         pv.height = next.height;
         showMessage(`${ctx.i18n.previewNewSize}: ${formatBytes(next.product.length)}`, 4000, 'info');
+        return next;
     } catch (err) {
         showMessage(`${ctx.i18n.compressFailed}: ${String(err)}`, 6000, 'error');
+        return null;
     } finally {
         pv.compressing = false;
     }
