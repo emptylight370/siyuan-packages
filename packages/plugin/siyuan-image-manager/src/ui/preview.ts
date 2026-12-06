@@ -66,7 +66,7 @@ export type PreviewData = {
     compressing: boolean;
     strings: PreviewStrings;
     // 事件处理由 showPreviewDialog 注入，调用方无需填写
-    onConfirm?: () => void;
+    onConfirm?: () => boolean | void;
     onCancel?: () => void;
     onRecompress?: () => void;
 };
@@ -74,8 +74,8 @@ export type PreviewData = {
 export interface PreviewDialogOptions {
     /** 移动端：92vw/92vh 替代桌面 720px/80vh */
     mobile?: boolean;
-    /** 点击「应用」：调用方执行写回（错误自行提示），随后弹窗关闭 */
-    onConfirm?: () => void;
+    /** 点击「应用」：调用方执行写回（错误自行提示），随后弹窗关闭；返回 false 可否决关闭（如当前产物无收益、不允许写回） */
+    onConfirm?: () => boolean | void;
     /** 点击「重新压缩」：调用方以当前参数重跑压缩并更新 PreviewData */
     onRecompress?: () => void;
 }
@@ -139,7 +139,9 @@ export function showPreviewDialog(data: PreviewData, options?: PreviewDialogOpti
 
         // 注入事件处理（reactive 数据上直接挂函数，作为组件的 onXxx 事件监听）
         data.onConfirm = () => {
-            options?.onConfirm?.();
+            // 调用方可通过返回 false 否决关闭（如当前产物无收益、不允许写回）
+            const ok = options?.onConfirm?.();
+            if (ok === false) return;
             settle(true);
         };
         data.onCancel = () => settle(false);

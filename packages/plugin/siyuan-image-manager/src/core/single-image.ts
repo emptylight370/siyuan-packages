@@ -135,6 +135,8 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
             formatPngTip: i18n.formatPngTip,
         },
     });
+    // 弹窗关闭后置位：在途的重新压缩完成时据此丢弃产物（避免为已卸载组件创建 blob URL）
+    let dialogClosed = false;
     const confirmed = await showPreviewDialog(preview, {
         mobile: ctx.isMobile,
         onConfirm: () => {
@@ -147,7 +149,7 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
             return undefined;
         },
         onRecompress: () => {
-            void recompress(ctx, format, originalBytes, originalSize, preview).then((next) => {
+            void recompress(ctx, format, originalBytes, originalSize, preview, () => dialogClosed).then((next) => {
                 // 重新压缩成功才更新写回目标与收益状态
                 if (next) {
                     current = next;
@@ -156,6 +158,7 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
             });
         },
     });
+    dialogClosed = true;
     URL.revokeObjectURL(originalUrl);
     URL.revokeObjectURL(preview.productUrl);
     if (!confirmed) return;
@@ -167,6 +170,7 @@ async function recompress(
     originalBytes: Uint8Array,
     originalSize: number,
     pv: PreviewData,
+    isStale: () => boolean,
 ): Promise<CompressOutcome | null> {
     pv.compressing = true;
     // 进度反馈：开始/完成各提示一次，用于确认重新压缩是否真正触发
@@ -182,6 +186,8 @@ async function recompress(
             showMessage(msg, 6000, 'info');
             return null;
         }
+        // 弹窗已关闭（取消/确认时压缩仍在进行）：丢弃产物，避免为已卸载组件创建 blob URL
+        if (isStale()) return null;
         const newUrl = URL.createObjectURL(
             new Blob([next.product.slice().buffer as ArrayBuffer], { type: `image/${format}` }),
         );
