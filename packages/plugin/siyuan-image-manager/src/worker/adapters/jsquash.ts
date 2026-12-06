@@ -79,6 +79,8 @@ export async function compressWithJsquash(
                 progressive: jpegParams.progressive,
                 auto_subsample: subsampling === 'auto',
                 chroma_subsample: factors[subsampling] ?? 2,
+                trellis_multipass: jpegParams.trellisMultipass,
+                trellis_loops: Math.round(jpegParams.trellisLoops),
             });
             return { product: new Uint8Array(product), width: image.width, height: image.height };
         }
@@ -97,6 +99,8 @@ export async function compressWithJsquash(
                 lossless: webpParams.lossless ? 1 : 0,
                 quality: webpParams.quality,
                 method: webpParams.method,
+                use_sharp_yuv: webpParams.useSharpYuv ? 1 : 0,
+                near_lossless: Math.round(webpParams.nearLossless),
             });
             return { product: new Uint8Array(product), width: image.width, height: image.height };
         }

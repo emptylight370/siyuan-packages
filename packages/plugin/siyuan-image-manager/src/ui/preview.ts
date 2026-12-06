@@ -30,6 +30,12 @@ export interface PreviewStrings {
     recompress: string;
     vertical: string;
     horizontal: string;
+    advancedCollapsed: string;
+    advancedExpanded: string;
+    trellis: string;
+    trellisLoops: string;
+    sharpYuv: string;
+    nearLossless: string;
 }
 
 export type PreviewData = {

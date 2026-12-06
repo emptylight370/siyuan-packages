@@ -50,8 +50,13 @@
     </div>
     <div class="sim-preview__footer">
       <div class="sim-preview__params">
-        <div class="sim-preview__params-title">{{ strings.params }}</div>
-        <div class="sim-preview__fields">
+        <div class="sim-preview__params-head">
+          <span class="sim-preview__params-title">{{ strings.params }}</span>
+          <button class="b3-button b3-button--small sim-preview__params-toggle" @click="paramsOpen = !paramsOpen">
+            <svg><use :xlink:href="paramsOpen ? '#iconDown' : '#iconUp'"></use></svg>
+          </button>
+        </div>
+        <div v-show="paramsOpen" class="sim-preview__fields">
           <template v-if="format === 'jpeg'">
             <label
               >{{ strings.quality }}
@@ -106,6 +111,33 @@
               <span class="sim-preview__value">{{ params.quality }}</span>
             </label>
           </template>
+          <details v-if="format === 'jpeg' || format === 'webp'" class="sim-preview__params-adv" @toggle="onAdvToggle">
+            <summary>{{ advOpen ? strings.advancedExpanded : strings.advancedCollapsed }}</summary>
+            <div class="sim-preview__params-adv-fields">
+              <template v-if="format === 'jpeg'">
+                <label class="sim-preview__check">
+                  <input v-model="params.trellisMultipass" class="b3-switch" type="checkbox" />
+                  {{ strings.trellis }}
+                </label>
+                <label
+                  >{{ strings.trellisLoops }}
+                  <input v-model.number="params.trellisLoops" class="b3-slider" type="range" min="1" max="5" />
+                  <span class="sim-preview__value">{{ params.trellisLoops }}</span>
+                </label>
+              </template>
+              <template v-else-if="format === 'webp'">
+                <label class="sim-preview__check">
+                  <input v-model="params.useSharpYuv" class="b3-switch" type="checkbox" />
+                  {{ strings.sharpYuv }}
+                </label>
+                <label v-if="params.lossless"
+                  >{{ strings.nearLossless }}
+                  <input v-model.number="params.nearLossless" class="b3-slider" type="range" min="0" max="100" />
+                  <span class="sim-preview__value">{{ params.nearLossless }}</span>
+                </label>
+              </template>
+            </div>
+          </details>
           <button class="b3-button b3-button--outline" :disabled="compressing" @click="onRecompressClick">
             {{ strings.recompress }}
           </button>
@@ -156,6 +188,12 @@ const props = defineProps<{
     recompress: string;
     vertical: string;
     horizontal: string;
+    advancedCollapsed: string;
+    advancedExpanded: string;
+    trellis: string;
+    trellisLoops: string;
+    sharpYuv: string;
+    nearLossless: string;
   };
 }>();
 
@@ -167,6 +205,14 @@ const emit = defineEmits<{
 // 布局自适应初值：横图（宽/高 > 1.2）适合上下堆叠（每张图更大），
 // 竖图/方图适合左右对比（两图完整可见且同高对齐）；工具栏可手动切换
 const layout = ref<'vertical' | 'horizontal'>(props.width / props.height > 1.2 ? 'vertical' : 'horizontal');
+
+// 参数区域折叠状态：折叠后仅保留标题行与箭头按钮（保留高度以显示展开入口）
+const paramsOpen = ref(true);
+// 高级设置 details 折叠状态：经 @toggle 与原生 details 同步（收起/展开文案随之切换）
+const advOpen = ref(false);
+const onAdvToggle = (e: Event) => {
+  advOpen.value = (e.target as HTMLDetailsElement).open;
+};
 
 // 信息行显示用格式名：由机器值派生（不设单独的 formatLabel prop，避免双数据源）
 const FORMAT_NAMES: Record<string, string> = { jpeg: 'JPEG', png: 'PNG', webp: 'WebP', avif: 'AVIF' };
@@ -298,6 +344,22 @@ const onRecompressClick = () => emit('recompress');
     gap: 6px;
     font-size: 12px;
     color: var(--b3-theme-on-surface);
+    &-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    &-toggle {
+      padding: 2px 6px;
+
+      svg {
+        width: 12px;
+        height: 12px;
+        fill: currentColor;
+      }
+    }
+
     &-title {
       font-weight: bold;
     }
@@ -326,6 +388,46 @@ const onRecompressClick = () => emit('recompress');
         min-width: 28px;
         text-align: right;
       }
+    }
+
+    // 高级设置折叠框：占满一行（fields 是 wrap 容器），展开后字段布局与外层一致
+    &-adv {
+      flex-basis: 100%;
+
+      summary {
+        cursor: pointer;
+        user-select: none;
+        font-weight: 500;
+        list-style: none;
+
+        // 文本后的实心三角：收起时向右、展开时向下（CSS border 三角）
+        &::after {
+          content: '';
+          display: inline-block;
+          margin-left: 4px;
+          border: 4px solid transparent;
+          border-left-color: currentColor;
+          vertical-align: middle;
+        }
+
+        &::-webkit-details-marker {
+          display: none;
+        }
+      }
+
+      &[open] summary::after {
+        border-left-color: transparent;
+        border-top-color: currentColor;
+        transform: translateY(2px);
+      }
+    }
+
+    &-adv-fields {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
+      padding: 4px 0 0 12px;
     }
   }
   &__actions {

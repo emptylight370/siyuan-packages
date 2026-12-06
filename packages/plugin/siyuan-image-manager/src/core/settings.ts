@@ -18,6 +18,10 @@ export interface JpegParams {
     progressive: boolean;
     /** 'auto' | '444' | '420' | '411'（422 无法表达，见适配器注释） */
     chromaSubsampling: string;
+    /** Trellis 多轮量化（率失真优化，同质量省 3~5%，编码变慢） */
+    trellisMultipass: boolean;
+    /** Trellis 迭代轮数 1–5 */
+    trellisLoops: number;
 }
 
 export interface PngParams {
@@ -32,6 +36,10 @@ export interface WebpParams {
     quality: number;
     /** 编码力度 0–6 */
     method: number;
+    /** 锐利 YUV 转换：高对比彩色边缘更干净，同体积画质更好 */
+    useSharpYuv: boolean;
+    /** 近无损强度 0–100（0=关闭，仅无损模式生效） */
+    nearLossless: number;
 }
 
 export interface AvifParams {
@@ -50,9 +58,9 @@ export interface FormatParams {
 export type CompressParamsOf<F extends CompressibleFormat> = FormatParams[F];
 
 export const DEFAULT_PARAMS: FormatParams = {
-    jpeg: { quality: 80, progressive: true, chromaSubsampling: '420' },
+    jpeg: { quality: 80, progressive: true, chromaSubsampling: '420', trellisMultipass: false, trellisLoops: 1 },
     png: { level: 2 },
-    webp: { lossless: false, quality: 80, method: 4 },
+    webp: { lossless: false, quality: 80, method: 4, useSharpYuv: false, nearLossless: 0 },
     avif: { quality: 60, lossless: false },
 };
 
