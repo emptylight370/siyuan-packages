@@ -27,5 +27,8 @@
     "vite-plugin-static-copy": "catalog:",
     "vite-plugin-zip-pack": "catalog:",
     "vue": "catalog:"
+  },
+  "dependencies": {
+    "@imagemagick/magick-wasm": "^0.0.46"
   }
 }

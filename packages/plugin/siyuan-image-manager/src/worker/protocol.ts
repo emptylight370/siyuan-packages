@@ -1,9 +1,9 @@
 // Worker 消息协议（主线程 compress.ts 与 compress.worker.ts 共用的类型定义）。
 
 import type { CompressibleFormat } from '../core/settings';
-import type { AvifParams, JpegParams, PngParams, WebpParams } from '../core/settings';
+import type { AvifParams, GifParams, JpegParams, PngParams, TiffParams, WebpParams } from '../core/settings';
 
-export type CompressParams = JpegParams | PngParams | WebpParams | AvifParams;
+export type CompressParams = JpegParams | PngParams | WebpParams | AvifParams | GifParams | TiffParams;
 
 export interface CompressRequest {
     type: 'compress';
@@ -14,6 +14,16 @@ export interface CompressRequest {
     params: CompressParams;
 }
 
+/** TIFF 预览请求：浏览器 <img> 不渲染 TIFF，由 magick 解码为 PNG 供弹窗展示 */
+export interface PreviewRequest {
+    type: 'preview';
+    id: number;
+    format: CompressibleFormat;
+    bytes: ArrayBuffer;
+}
+
+export type WorkerRequest = CompressRequest | PreviewRequest;
+
 export interface CompressResultOk {
     type: 'result';
     id: number;
@@ -21,6 +31,15 @@ export interface CompressResultOk {
     product: ArrayBuffer;
     width: number;
     height: number;
+    /** TIFF 的预览位图（PNG 字节，transfer 回主线程，仅 tiff 提供） */
+    preview?: ArrayBuffer;
+}
+
+export interface PreviewResultOk {
+    type: 'preview';
+    id: number;
+    /** 预览位图（PNG 字节，transfer 回主线程） */
+    data: ArrayBuffer;
 }
 
 export interface CompressResultError {
@@ -29,4 +48,4 @@ export interface CompressResultError {
     reason: string;
 }
 
-export type WorkerResponse = CompressResultOk | CompressResultError;
+export type WorkerResponse = CompressResultOk | PreviewResultOk | CompressResultError;

@@ -7,11 +7,11 @@ import { reactive } from 'vue';
 import { CompressService, type CompressOutcome } from './compress';
 import { detectImage, sniffFormat } from './format';
 import { readFileFromCandidates, resolveStoragePath } from './read';
-import { paramsFor, type StoredSettings } from './settings';
+import { paramsFor, type CompressibleFormat, type StoredSettings } from './settings';
 import { validateOutput } from './validate';
 import { writeWorkspaceFile } from './writeback';
 import { formatBytes, showPreviewDialog, type PreviewData } from '@/ui/preview';
-type SupportedFormat = 'jpeg' | 'png' | 'webp' | 'avif';
+type SupportedFormat = CompressibleFormat;
 
 export interface SingleImageContext {
     settings: StoredSettings;
@@ -41,18 +41,20 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
         showMessage(detect.reason === 'animated' ? i18n.skippedAnimated : i18n.skippedUnsupported, 6000, 'info');
         return;
     }
-    if (detect.status === 'phase2') {
-        showMessage(i18n.skippedPhase2, 6000, 'info');
-        return;
-    }
-    const format = detect.format as SupportedFormat;
+    const format = detect.format;
 
     showMessage(i18n.compressing, 6000, 'info');
     // 原始大小在读取后立即保存；原始字节保留一份供「重新压缩」重复使用
     const originalSize = read.data.length;
     const originalBytes = read.data;
+    // TIFF raw bytes are not rendered by <img>: decode to a PNG bitmap via the
+    // worker for display (write-back stays TIFF).
+    const originalBlobBytes =
+        format === 'tiff' ? await ctx.compressService.preview('tiff', originalBytes) : originalBytes.slice();
     const originalUrl = URL.createObjectURL(
-        new Blob([originalBytes.slice().buffer as ArrayBuffer], { type: `image/${format}` }),
+        new Blob([originalBlobBytes.buffer as ArrayBuffer], {
+            type: format === 'tiff' ? 'image/png' : `image/${format}`,
+        }),
     );
 
     // 当前生效产物（重新压缩后更新）
@@ -84,7 +86,9 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
     const preview = reactive<PreviewData>({
         originalUrl,
         productUrl: URL.createObjectURL(
-            new Blob([current.product.slice().buffer as ArrayBuffer], { type: `image/${format}` }),
+            new Blob([(current.preview ?? current.product).slice().buffer as ArrayBuffer], {
+                type: current.preview ? 'image/png' : `image/${format}`,
+            }),
         ),
         originalSize,
         productSize: current.product.length,
@@ -120,6 +124,10 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
             trellisLoops: i18n.paramTrellisLoops,
             sharpYuv: i18n.paramSharpYuv,
             nearLossless: i18n.paramNearLossless,
+            gifLossless: i18n.paramGifLossless,
+            gifQuality: i18n.paramGifQuality,
+            tiffLossless: i18n.paramTiffLossless,
+            tiffQuality: i18n.paramTiffQuality,
             qualityTip: i18n.paramQualityTip,
             progressiveTip: i18n.paramProgressiveTip,
             subsamplingTip: i18n.paramSubsamplingTip,
@@ -189,7 +197,9 @@ async function recompress(
         // 弹窗已关闭（取消/确认时压缩仍在进行）：丢弃产物，避免为已卸载组件创建 blob URL
         if (isStale()) return null;
         const newUrl = URL.createObjectURL(
-            new Blob([next.product.slice().buffer as ArrayBuffer], { type: `image/${format}` }),
+            new Blob([(next.preview ?? next.product).slice().buffer as ArrayBuffer], {
+                type: next.preview ? 'image/png' : `image/${format}`,
+            }),
         );
         URL.revokeObjectURL(pv.productUrl);
         pv.productUrl = newUrl;

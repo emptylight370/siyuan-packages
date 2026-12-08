@@ -10,19 +10,24 @@
 // （其导出的 URL 是根绝对路径，不能直接用——思源插件部署在 /plugins/<name>/ 下）；
 // 主包输出为 CJS（import.meta 会被替换为 {}），因此用思源固定的插件部署路径约定构造 URL。
 import workerUrl from '../worker/compress.worker?worker&url';
-import type { CompressParams } from '../worker/protocol';
+import type { CompressParams, WorkerResponse } from '../worker/protocol';
 import type { CompressibleFormat } from './settings';
 
 export interface CompressOutcome {
     product: Uint8Array;
     width: number;
     height: number;
+    /** TIFF 预览位图（PNG 字节，浏览器 <img> 不渲染 TIFF，仅展示用） */
+    preview?: Uint8Array;
 }
 
 export class CompressService {
     private worker: Worker;
     private nextId = 1;
-    private readonly pending = new Map<number, { resolve: (v: CompressOutcome) => void; reject: (e: Error) => void }>();
+    private readonly pending = new Map<
+        number,
+        { resolve: (v: CompressOutcome | Uint8Array) => void; reject: (e: Error) => void }
+    >();
     private queueTail: Promise<unknown> = Promise.resolve();
 
     constructor(pluginName: string) {
@@ -33,8 +38,7 @@ export class CompressService {
         const url = `${location.origin}/plugins/${pluginName}/assets/${workerFile}`;
         this.worker = new Worker(url, { type: 'module', name: 'siyuan-image-manager-compress' });
         this.worker.onmessage = (event: MessageEvent) => {
-            const msg = event.data;
-            if (msg.type === 'result' || msg.type === 'error') this.settle(msg);
+            this.settle(event.data as WorkerResponse);
         };
         this.worker.onerror = (event) => {
             const err = new Error(`compress worker crashed: ${event.message ?? String(event)}`);
@@ -50,6 +54,13 @@ export class CompressService {
         return task;
     }
 
+    /** 串行生成 TIFF 的 PNG 预览位图（原图展示用；浏览器 <img> 不渲染 TIFF）。 */
+    preview(format: 'tiff', bytes: Uint8Array): Promise<Uint8Array> {
+        const task = this.queueTail.then(() => this.sendPreview(format, bytes));
+        this.queueTail = task.catch(() => undefined);
+        return task;
+    }
+
     terminate(): void {
         this.worker.terminate();
         this.pending.clear();
@@ -58,31 +69,38 @@ export class CompressService {
     private dispatch(format: CompressibleFormat, bytes: Uint8Array, params: CompressParams): Promise<CompressOutcome> {
         const id = this.nextId++;
         return new Promise<CompressOutcome>((resolve, reject) => {
-            this.pending.set(id, { resolve, reject });
+            // pending.resolve 为联合签名：compress 消息只会回落 Outcome（preview 消息
+            // 才回落 Uint8Array），sendPreview 侧同样用包装按各自 Promise 类型收窄
+            this.pending.set(id, { resolve: (v) => resolve(v as CompressOutcome), reject });
             // 不使用 transfer：保留调用方原始字节（预览面板的「重新压缩」需要重复使用）
             this.worker.postMessage({ type: 'compress', id, format, bytes: bytes.buffer, params });
         });
     }
 
-    private settle(msg: {
-        type: 'result' | 'error';
-        id: number;
-        product?: ArrayBuffer;
-        width?: number;
-        height?: number;
-        reason?: string;
-    }): void {
+    private sendPreview(format: 'tiff', bytes: Uint8Array): Promise<Uint8Array> {
+        const id = this.nextId++;
+        return new Promise<Uint8Array>((resolve, reject) => {
+            this.pending.set(id, { resolve: (v) => resolve(v as Uint8Array), reject });
+            // 不使用 transfer：调用方（预览面板）可能重复请求同一原图
+            this.worker.postMessage({ type: 'preview', id, format, bytes: bytes.buffer });
+        });
+    }
+
+    private settle(msg: WorkerResponse): void {
         const entry = this.pending.get(msg.id);
         if (!entry) return;
         this.pending.delete(msg.id);
-        if (msg.type === 'result') {
+        if (msg.type === 'error') {
+            entry.reject(new Error(msg.reason ?? 'compress failed'));
+        } else if (msg.type === 'preview') {
+            entry.resolve(new Uint8Array(msg.data));
+        } else {
             entry.resolve({
                 product: new Uint8Array(msg.product ?? new ArrayBuffer(0)),
                 width: msg.width ?? 0,
                 height: msg.height ?? 0,
+                preview: msg.preview ? new Uint8Array(msg.preview) : undefined,
             });
-        } else {
-            entry.reject(new Error(msg.reason ?? 'compress failed'));
         }
     }
 }

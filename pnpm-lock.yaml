@@ -158,6 +158,10 @@ importers:
         version: 3.5.45(typescript@7.0.2)
 
   packages/plugin/siyuan-image-manager:
+    dependencies:
+      '@imagemagick/magick-wasm':
+        specifier: ^0.0.46
+        version: 0.0.46
     devDependencies:
       '@jsquash/avif':
         specifier: ^2.1.1
@@ -328,6 +332,9 @@ packages:
 
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
+
+  '@imagemagick/magick-wasm@0.0.46':
+    resolution: {integrity: sha512-0HKJmmqUTFwXm6Z/1lGtOx7JE/FpZiJg8sXBnAho1NgzunEOkgUILU7rskUnYbtdG/hJiFe9viVatWuWDZ9S0g==}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -1308,6 +1315,8 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
+
+  '@imagemagick/magick-wasm@0.0.46': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 

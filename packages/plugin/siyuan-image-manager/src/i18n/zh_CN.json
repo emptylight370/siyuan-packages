@@ -27,6 +27,10 @@
   "paramTrellisLoops": "Trellis 轮数",
   "paramSharpYuv": "锐利 YUV 转换",
   "paramNearLossless": "近无损强度（仅无损模式，0=关闭）",
+  "paramGifLossless": "无损帧优化",
+  "paramGifQuality": "量化强度",
+  "paramTiffLossless": "无损重压缩（关闭则使用 JPEG 压缩，会损失画质）",
+  "paramTiffQuality": "有损压缩质量",
   "paramQualityTip": "通常75时体积/画质最均衡，按需调整",
   "paramProgressiveTip": "开启后图片加载时整体从模糊变清晰，关闭时逐像素加载",
   "paramSubsamplingTip": "色度通道的降采样程度；4:4:4 彩色边缘最锐利，适合截图/图表；4:2:0 体积最小，适合照片",
@@ -49,6 +53,5 @@
   "readFailed": "无法读取图片文件（可能位于加密笔记本，或文件已被移动）",
   "unsupportedPath": "不支持处理该图片（仅支持思源内部 assets 中的本地图片）",
   "skippedAnimated": "跳过：动画图片不做压缩",
-  "skippedPhase2": "暂不支持该格式（GIF/TIFF 压缩将在后续版本支持）",
   "skippedUnsupported": "暂不支持该图片格式"
 }

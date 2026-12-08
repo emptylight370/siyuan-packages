@@ -48,11 +48,27 @@ export interface AvifParams {
     lossless: boolean;
 }
 
+export interface GifParams {
+    /** false=有损量化重编码（quality 控制强度），true=无损帧优化（optimize） */
+    lossless: boolean;
+    /** 0–100（ImageMagick quality 口径，仅有损档生效） */
+    quality: number;
+}
+
+export interface TiffParams {
+    /** true=无损重压缩（Deflate，默认）；false=JPEG 压缩写 TIFF（有损，UI 提示画质损失） */
+    lossless: boolean;
+    /** 0–100（仅有损档生效） */
+    quality: number;
+}
+
 export interface FormatParams {
     jpeg: JpegParams;
     png: PngParams;
     webp: WebpParams;
     avif: AvifParams;
+    gif: GifParams;
+    tiff: TiffParams;
 }
 
 export type CompressParamsOf<F extends CompressibleFormat> = FormatParams[F];
@@ -62,6 +78,8 @@ export const DEFAULT_PARAMS: FormatParams = {
     png: { level: 2 },
     webp: { lossless: false, quality: 80, method: 4, useSharpYuv: false, nearLossless: 0 },
     avif: { quality: 60, lossless: false },
+    gif: { lossless: false, quality: 75 },
+    tiff: { lossless: true, quality: 75 },
 };
 
 export function defaultSettings(): StoredSettings {

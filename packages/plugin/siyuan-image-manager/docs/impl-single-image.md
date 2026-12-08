@@ -124,3 +124,19 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 结果：index.js 7.85MB 改为 89KB（-98.9%）；启动仅加载 index.js；worker（98KB）与 wasm（按格式 135KB~3.4MB）在首次压缩时加载并被浏览器缓存；package.zip 含全部 assets。
 
 运行时 URL 约定（隐性依赖）：内核把 data/plugins/<name>/ 伺服在 /plugins/<name>/，wasm 必须与 worker chunk 同目录（assets/ 平铺）。
+
+## GIF/TIFF 接入（2026-12-08）
+
+阶段二 magick 适配器接入完成（`@imagemagick/magick-wasm@0.0.46`）。
+
+**magick API 核对结论**（按包内 node_modules `index.d.ts` 实测，修正一轮早先的错误结论）：
+
+- 加载：`initializeImageMagick(bytes)` 自控加载——wasm 是独立文件（`dist/x64/magick.wasm`，15.13MB），由适配器 `ensureMagick` fetch 绝对 URL（`/plugins/<name>/assets/magick.wasm`）后传字节，不走 glue 的自动 fetch
+- **GIF 必须走集合**：`optimize()`（`-layers optimize`）与 `quantize()` 都定义在 `IMagickImageCollection`/`MagickImageCollection` 上，`IMagickImage` 上没有 optimize——GIF 压缩经 `MagickImageCollection.create(bytes)` + `images.write(Gif)`
+- **修正**：早先「0.0.46 颜色数不可直调、以 quality 表达量化强度」的结论**不成立**——`QuantizeSettings.colors` 存在且单图/集合均可 `quantize(settings)`；且 GIF 编码器忽略 `quality` setter，调色板颜色数才是真正的有损强度旋钮。实现取 `quality 0–100 → colors 2–256` 映射（100 档 = 原始 256 色上限），集合级 quantize 让全部帧共享一套调色板（动图逐帧 quantize 会导致调色板闪烁）
+- TIFF：无损 `img.setCompression(Zip)`，有损 `img.quality = q` + `setCompression(JPEG)`（注意 `compression` 是只读属性，写入口是 `setCompression` 方法）
+- TIFF 产物 `<img>` 不渲染：压缩时同步产出 PNG 位图随 `AdapterOutput.preview` 返回，预览弹窗展示位图、写回仍为 TIFF；原图 TIFF 预览走 `preview()` 消息通道由 magick 解码
+
+**构建 spike（2026-12-08，一次通过）**：magick-wasm 的 universal glue 在 worker 内动态 `import()` 可正常打包运行——`dist/assets/magick-*.js`（201KB）独立 chunk、无 `node:fs` 等 node 内置解析报错、wasm 经 viteStaticCopy 平铺到 `assets/magick.wasm`（15,867,133 字节）按需 fetch、index.js 无膨胀（92KB）。wasmExternalize 只匹配 `@jsquash` id，magick glue 无 wasm 静态资产引用（`initializeImageMagick` 传字节模式），无需改写。
+
+**待部署实测**：GIF/TIFF 各一次压缩（写回格式不变）、TIFF 预览位图、网络面板确认 magick.wasm 按需加载（15MB 应只在首次 gif/tiff 操作时 fetch）、四老格式回归、动图 GIF 量化后播放正常、内核对 `.wasm` 的 Content-Type（`application/wasm` 最好；`ensureMagick` 用 `fetch`+字节传入，非流式编译可兜底）。

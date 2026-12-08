@@ -1,12 +1,11 @@
 // 格式检测：扩展名归一 + magic bytes 全量嗅探。
 // 依据：内核上传/导入不转换格式、用户改名可致扩展名失真（impl-single-image.md 结论 C），
 // 因此不能只信扩展名，统一以嗅探结果为准，扩展名仅作兜底提示。
-// MVP（阶段一）支持：jpeg / png / webp / avif；gif / tiff 由 magick-wasm 适配器在阶段二接入。
+// 支持：jpeg / png / webp / avif（jsquash）+ gif / tiff（magick-wasm）。
 
 export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'avif' | 'gif' | 'tiff';
 
-/** MVP（阶段一）可直接压缩的格式（gif/tiff 阶段二经 magick 适配器扩展） */
-export type CompressibleFormat = 'jpeg' | 'png' | 'webp' | 'avif';
+export type CompressibleFormat = ImageFormat;
 
 export type SniffedFormat = ImageFormat | 'heif' | 'bmp' | 'ico' | 'cur' | 'svg' | 'unknown';
 
@@ -16,11 +15,7 @@ export interface SniffResult {
     animated: boolean;
 }
 
-export type DetectStatus =
-    | { status: 'supported'; format: CompressibleFormat }
-    /** 阶段二格式：检测成功但压缩器尚未接入 */
-    | { status: 'phase2'; format: Exclude<ImageFormat, CompressibleFormat> }
-    | { status: 'skipped'; reason: string };
+export type DetectStatus = { status: 'supported'; format: CompressibleFormat } | { status: 'skipped'; reason: string };
 
 // JPEG 变体扩展名归一（.jpg/.jpe/.jpeg/.jfif/.pjp/.pjpeg 同一格式）
 export function normalizeExtension(ext: string): string {
@@ -99,7 +94,7 @@ export function sniffFormat(bytes: Uint8Array): SniffResult {
     return { format: 'unknown', animated: false };
 }
 
-/** 检测结果映射到处理状态（对应 design.md §3.2 矩阵的 MVP 子集）。 */
+/** 检测结果映射到处理状态（对应 design.md §3.2 矩阵）。 */
 export function detectImage(result: SniffResult): DetectStatus {
     if (result.format === 'unknown') return { status: 'skipped', reason: 'unknown-format' };
     if (result.animated) return { status: 'skipped', reason: 'animated' };
@@ -108,10 +103,9 @@ export function detectImage(result: SniffResult): DetectStatus {
         case 'png':
         case 'webp':
         case 'avif':
-            return { status: 'supported', format: result.format };
         case 'gif':
         case 'tiff':
-            return { status: 'phase2', format: result.format };
+            return { status: 'supported', format: result.format };
         default:
             return { status: 'skipped', reason: `unsupported-${result.format}` };
     }

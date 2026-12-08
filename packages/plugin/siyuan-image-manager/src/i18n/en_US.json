@@ -27,6 +27,10 @@
   "paramTrellisLoops": "Trellis loops",
   "paramSharpYuv": "Sharp YUV",
   "paramNearLossless": "Near lossless (lossless mode only, 0=off)",
+  "paramGifLossless": "Lossless frame optimization",
+  "paramGifQuality": "Quantization strength",
+  "paramTiffLossless": "Lossless recompression (turning it off uses JPEG compression, which loses quality)",
+  "paramTiffQuality": "Lossy compression quality",
   "paramQualityTip": "75 usually balances size and quality; adjust as needed",
   "paramProgressiveTip": "When enabled, the image loads from blurry to sharp; otherwise pixel by pixel",
   "paramSubsamplingTip": "Chroma downsampling level; 4:4:4 keeps color edges sharpest, good for screenshots/charts; 4:2:0 is smallest, good for photos",
@@ -49,6 +53,5 @@
   "readFailed": "Cannot read the image file (it may be in an encrypted notebook, or has been moved)",
   "unsupportedPath": "Unsupported image (only local images under SiYuan's internal assets are supported)",
   "skippedAnimated": "Skipped: animated images are not compressed",
-  "skippedPhase2": "Format not supported yet (GIF/TIFF compression is coming in a later release)",
   "skippedUnsupported": "Image format not supported yet"
 }

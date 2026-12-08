@@ -108,6 +108,13 @@ export default defineConfig(async (env) => {
                         dest: 'assets',
                         rename: { stripBase: true },
                     },
+                    {
+                        // magick adapter（ensureMagick）运行时 fetch 的绝对 URL
+                        // 指向 assets/magick.wasm；x64 变体（ST 思源桌面/浏览器均为 x64）
+                        src: 'node_modules/@imagemagick/magick-wasm/dist/x64/magick.wasm',
+                        dest: 'assets',
+                        rename: { stripBase: true },
+                    },
                 ],
             }),
         ],

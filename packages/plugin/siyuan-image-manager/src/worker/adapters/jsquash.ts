@@ -28,6 +28,8 @@ export interface AdapterOutput {
     product: Uint8Array;
     width: number;
     height: number;
+    /** TIFF preview bitmap (PNG bytes; browsers do not render TIFF, display only) */
+    preview?: Uint8Array;
 }
 
 type ParamsMap = {
@@ -59,10 +61,12 @@ async function ensureOxipng(): Promise<void> {
     await oxipngReady;
 }
 
+type JsquashFormat = Exclude<CompressibleFormat, 'gif' | 'tiff'>;
+
 export async function compressWithJsquash(
-    format: CompressibleFormat,
+    format: JsquashFormat,
     bytes: Uint8Array,
-    params: ParamsMap[CompressibleFormat],
+    params: ParamsMap[JsquashFormat],
 ): Promise<AdapterOutput> {
     const ab = toArrayBuffer(bytes);
     switch (format) {

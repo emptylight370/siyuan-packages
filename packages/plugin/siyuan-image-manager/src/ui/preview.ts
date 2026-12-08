@@ -36,6 +36,10 @@ export interface PreviewStrings {
     trellisLoops: string;
     sharpYuv: string;
     nearLossless: string;
+    gifLossless: string;
+    gifQuality: string;
+    tiffLossless: string;
+    tiffQuality: string;
     qualityTip: string;
     progressiveTip: string;
     subsamplingTip: string;

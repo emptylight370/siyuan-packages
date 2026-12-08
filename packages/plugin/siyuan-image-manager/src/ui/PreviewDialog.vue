@@ -143,6 +143,28 @@
               <span class="sim-preview__value">{{ params.method }}</span>
             </label>
           </template>
+          <template v-else-if="format === 'gif'">
+            <label class="sim-preview__check">
+              <input v-model="params.lossless" class="b3-switch" type="checkbox" />
+              {{ strings.gifLossless }}
+            </label>
+            <label v-if="!params.lossless"
+              >{{ strings.gifQuality }}
+              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
+              <span class="sim-preview__value">{{ params.quality }}</span>
+            </label>
+          </template>
+          <template v-else-if="format === 'tiff'">
+            <label class="sim-preview__check">
+              <input v-model="params.lossless" class="b3-switch" type="checkbox" />
+              {{ strings.tiffLossless }}
+            </label>
+            <label v-if="!params.lossless"
+              >{{ strings.tiffQuality }}
+              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
+              <span class="sim-preview__value">{{ params.quality }}</span>
+            </label>
+          </template>
           <template v-else-if="format === 'avif'">
             <label class="sim-preview__check">
               <input v-model="params.lossless" class="b3-switch" type="checkbox" />
@@ -267,6 +289,10 @@ const props = defineProps<{
     trellisLoops: string;
     sharpYuv: string;
     nearLossless: string;
+    gifLossless: string;
+    gifQuality: string;
+    tiffLossless: string;
+    tiffQuality: string;
     qualityTip: string;
     progressiveTip: string;
     subsamplingTip: string;
@@ -301,7 +327,14 @@ const onAdvToggle = (e: Event) => {
 };
 
 // 信息行显示用格式名：由机器值派生（不设单独的 formatLabel prop，避免双数据源）
-const FORMAT_NAMES: Record<string, string> = { jpeg: 'JPEG', png: 'PNG', webp: 'WebP', avif: 'AVIF' };
+const FORMAT_NAMES: Record<string, string> = {
+  jpeg: 'JPEG',
+  png: 'PNG',
+  webp: 'WebP',
+  avif: 'AVIF',
+  gif: 'GIF',
+  tiff: 'TIFF',
+};
 const formatName = computed(() => FORMAT_NAMES[props.format] ?? props.format.toUpperCase());
 
 // 格式级整体说明（仅 jpeg/png 提供了文案；webp/avif 无）
