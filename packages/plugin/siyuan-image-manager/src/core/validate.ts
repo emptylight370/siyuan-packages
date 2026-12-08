@@ -26,7 +26,8 @@ export function validateOutput(product: Uint8Array, expected: OutputMetadata, or
     if (sniffed.format !== expected.format) {
         return { ok: false, reason: `format-mismatch: expected ${expected.format}, got ${sniffed.format}` };
     }
-    if (sniffed.animated) return { ok: false, reason: 'animated-output' };
+    // 仅 GIF 允许动画产物（动图走 magick 集合管线）；其余格式产物变多帧说明解码/编码错乱
+    if (sniffed.animated && expected.format !== 'gif') return { ok: false, reason: 'animated-output' };
     if (expected.width <= 0 || expected.height <= 0) return { ok: false, reason: 'bad-dimensions' };
     if (product.length >= originalSize) return { ok: false, reason: 'no-gain' };
     return { ok: true };

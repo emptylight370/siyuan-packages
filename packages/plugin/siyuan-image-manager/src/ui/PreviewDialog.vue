@@ -144,15 +144,19 @@
             </label>
           </template>
           <template v-else-if="format === 'gif'">
-            <label class="sim-preview__check">
-              <input v-model="params.lossless" class="b3-switch" type="checkbox" />
-              {{ strings.gifLossless }}
-            </label>
-            <label v-if="!params.lossless"
-              >{{ strings.gifQuality }}
-              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
-              <span class="sim-preview__value">{{ params.quality }}</span>
-            </label>
+            <!-- 动图固定无损帧优化，有损量化不适用（全局调色板污染），隐藏参数 -->
+            <span v-if="animated" class="sim-preview__value">{{ strings.gifAnimated }}</span>
+            <template v-else>
+              <label class="sim-preview__check">
+                <input v-model="params.lossless" class="b3-switch" type="checkbox" />
+                {{ strings.gifLossless }}
+              </label>
+              <label v-if="!params.lossless"
+                >{{ strings.gifQuality }}
+                <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
+                <span class="sim-preview__value">{{ params.quality }}</span>
+              </label>
+            </template>
           </template>
           <template v-else-if="format === 'tiff'">
             <label class="sim-preview__check">
@@ -260,6 +264,7 @@ const props = defineProps<{
   width: number;
   height: number;
   format: string;
+  animated: boolean;
   params: Record<string, unknown>;
   compressing: boolean;
   strings: {
@@ -306,6 +311,7 @@ const props = defineProps<{
     avifQualityTip: string;
     formatJpegTip: string;
     formatPngTip: string;
+    gifAnimated: string;
   };
 }>();
 

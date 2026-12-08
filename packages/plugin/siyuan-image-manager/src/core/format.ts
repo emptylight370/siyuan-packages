@@ -97,7 +97,9 @@ export function sniffFormat(bytes: Uint8Array): SniffResult {
 /** 检测结果映射到处理状态（对应 design.md §3.2 矩阵）。 */
 export function detectImage(result: SniffResult): DetectStatus {
     if (result.format === 'unknown') return { status: 'skipped', reason: 'unknown-format' };
-    if (result.animated) return { status: 'skipped', reason: 'animated' };
+    // 动画 GIF 放行（magick 集合管线支持动图，动图固定走无损帧优化）；
+    // 其余格式的动图（APNG / 动画 WebP / AVIF 序列）jsquash 不支持，仍跳过
+    if (result.animated && result.format !== 'gif') return { status: 'skipped', reason: 'animated' };
     switch (result.format) {
         case 'jpeg':
         case 'png':

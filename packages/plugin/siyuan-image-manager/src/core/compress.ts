@@ -19,6 +19,8 @@ export interface CompressOutcome {
     height: number;
     /** TIFF 预览位图（PNG 字节，浏览器 <img> 不渲染 TIFF，仅展示用） */
     preview?: Uint8Array;
+    /** 帧数（magick GIF 管线报告；>1 即动图） */
+    frames?: number;
 }
 
 export class CompressService {
@@ -100,6 +102,7 @@ export class CompressService {
                 width: msg.width ?? 0,
                 height: msg.height ?? 0,
                 preview: msg.preview ? new Uint8Array(msg.preview) : undefined,
+                frames: msg.frames,
             });
         }
     }

@@ -10,6 +10,9 @@
 // - GIF lossless: images.optimize() (-layers optimize; a COLLECTION method —
 //   IMagickImage has no optimize(), so GIF always goes through
 //   MagickImageCollection);
+// - Animated GIF (frames > 1) is FORCED lossless (optimize); lossy quantize
+//   applies to static GIF only — the shared palette pollutes frames with
+//   diverging content (see impl-single-image.md);
 // - TIFF lossless: img.setCompression(Zip); lossy: quality setter +
 //   img.setCompression(JPEG). IMagickImage.write callback payload is the
 //   encoded bytes synchronously during the callback.
@@ -87,7 +90,9 @@ function compressGif(bytes: Uint8Array, p: { lossless: boolean; quality: number 
     // 集合 quantize 让全部帧共享一套全局调色板，避免逐帧调色板闪烁。
     const images = MagickImageCollection.create(bytes);
     try {
-        if (p.lossless) {
+        // 动图（帧数 > 1）固定走无损帧优化：有损量化的全局调色板会污染内容
+        // 差异大的帧（颜色偏差比逐帧量化更大），未实测前不放开（见 impl-single-image.md）
+        if (images.length > 1 || p.lossless) {
             images.optimize();
         } else {
             const q = new QuantizeSettings();
@@ -100,7 +105,7 @@ function compressGif(bytes: Uint8Array, p: { lossless: boolean; quality: number 
             product = data;
         });
         const first = images[0];
-        return { product, width: first.width, height: first.height };
+        return { product, width: first.width, height: first.height, frames: images.length };
     } finally {
         images.dispose();
     }

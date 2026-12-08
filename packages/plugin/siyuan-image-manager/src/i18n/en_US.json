@@ -29,6 +29,7 @@
   "paramNearLossless": "Near lossless (lossless mode only, 0=off)",
   "paramGifLossless": "Lossless frame optimization",
   "paramGifQuality": "Quantization strength",
+  "paramGifAnimated": "Animated GIF: lossless frame optimization only (lossy quantization does not apply)",
   "paramTiffLossless": "Lossless recompression (turning it off uses JPEG compression, which loses quality)",
   "paramTiffQuality": "Lossy compression quality",
   "paramQualityTip": "75 usually balances size and quality; adjust as needed",

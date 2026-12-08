@@ -30,6 +30,8 @@ export interface AdapterOutput {
     height: number;
     /** TIFF preview bitmap (PNG bytes; browsers do not render TIFF, display only) */
     preview?: Uint8Array;
+    /** 帧数（magick GIF 管线报告；>1 即动图） */
+    frames?: number;
 }
 
 type ParamsMap = {

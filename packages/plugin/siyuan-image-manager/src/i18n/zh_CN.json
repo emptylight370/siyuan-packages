@@ -29,6 +29,7 @@
   "paramNearLossless": "近无损强度（仅无损模式，0=关闭）",
   "paramGifLossless": "无损帧优化",
   "paramGifQuality": "量化强度",
+  "paramGifAnimated": "动图：固定无损帧优化（有损量化不适用于动图）",
   "paramTiffLossless": "无损重压缩（关闭则使用 JPEG 压缩，会损失画质）",
   "paramTiffQuality": "有损压缩质量",
   "paramQualityTip": "通常75时体积/画质最均衡，按需调整",

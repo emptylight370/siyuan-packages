@@ -26,6 +26,7 @@ async function dispatch(msg: WorkerRequest): Promise<WorkerResponse> {
             width: out.width,
             height: out.height,
             preview: out.preview?.buffer as ArrayBuffer | undefined,
+            frames: out.frames,
         };
     }
     if (msg.type === 'preview') {

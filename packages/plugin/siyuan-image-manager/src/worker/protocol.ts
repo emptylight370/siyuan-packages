@@ -33,6 +33,8 @@ export interface CompressResultOk {
     height: number;
     /** TIFF 的预览位图（PNG 字节，transfer 回主线程，仅 tiff 提供） */
     preview?: ArrayBuffer;
+    /** 帧数（magick GIF 管线报告；>1 即动图） */
+    frames?: number;
 }
 
 export interface PreviewResultOk {

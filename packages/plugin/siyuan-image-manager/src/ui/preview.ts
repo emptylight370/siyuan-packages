@@ -53,6 +53,7 @@ export interface PreviewStrings {
     avifQualityTip: string;
     formatJpegTip: string;
     formatPngTip: string;
+    gifAnimated: string;
 }
 
 export type PreviewData = {
@@ -64,6 +65,8 @@ export type PreviewData = {
     height: number;
     /** 机器可读格式（jpeg/png/webp/avif），决定参数面板形态 */
     format: string;
+    /** 动图（GIF 帧数>1，固定无损优化）：参数面板隐藏有损选项 */
+    animated: boolean;
     /** 当前压缩参数（reactive，参数面板可编辑） */
     params: Record<string, unknown>;
     /** 重新压缩进行中（按钮禁用态） */
