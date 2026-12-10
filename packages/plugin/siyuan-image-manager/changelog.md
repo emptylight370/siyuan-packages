@@ -1,4 +1,4 @@
-## [0.0.1](https://github.com/emptylight370/siyuan-image-manager/compare/84d24889a6cbe889fbf9aad97b576d23aac5b175...siyuan-image-manager@0.0.1) (2026-12-10)
+## [0.1.0](https://github.com/emptylight370/siyuan-image-manager/compare/84d24889a6cbe889fbf9aad97b576d23aac5b175...siyuan-image-manager@0.1.0) (2026-12-10)
 
 ### ✨ Features | 功能
 
@@ -8,6 +8,8 @@
 - 添加参数说明文本 ([9e4a55d](https://github.com/emptylight370/siyuan-image-manager/commit/9e4a55dfbb3d210a5f0378ecac17f1171ce4cd88))
 - 实现静态gif和tiff压缩 ([5c18c3f](https://github.com/emptylight370/siyuan-image-manager/commit/5c18c3f1f75bb7e685259dfeac93d700c552ea4b))
 - 实现动图gif压缩 ([af13a17](https://github.com/emptylight370/siyuan-image-manager/commit/af13a1797f3deee1c8a8cc9a65ff20120f90adbd))
+- 添加设置面板 ([8dc725a](https://github.com/emptylight370/siyuan-image-manager/commit/8dc725a993ae724059ecfb95d804fbe366ba13ac))
+- 右键菜单增加图标 ([eb31b13](https://github.com/emptylight370/siyuan-image-manager/commit/eb31b13a2fd019e47c1aee0d009a926ba61015e8))
 
 ### 🐛 Bug Fixes | 问题修复
 
