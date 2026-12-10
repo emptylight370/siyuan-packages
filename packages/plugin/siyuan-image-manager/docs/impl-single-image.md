@@ -139,7 +139,13 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 
 **构建 spike（2026-12-08，一次通过）**：magick-wasm 的 universal glue 在 worker 内动态 `import()` 可正常打包运行——`dist/assets/magick-*.js`（201KB）独立 chunk、无 `node:fs` 等 node 内置解析报错、wasm 经 viteStaticCopy 平铺到 `assets/magick.wasm`（15,867,133 字节）按需 fetch、index.js 无膨胀（92KB）。wasmExternalize 只匹配 `@jsquash` id，magick glue 无 wasm 静态资产引用（`initializeImageMagick` 传字节模式），无需改写。
 
-**待部署实测**：GIF/TIFF 各一次压缩（写回格式不变）、TIFF 预览位图、网络面板确认 magick.wasm 按需加载（15MB 应只在首次 gif/tiff 操作时 fetch）、四老格式回归、内核对 `.wasm` 的 Content-Type（`application/wasm` 最好；`ensureMagick` 用 `fetch`+字节传入，非流式编译可兜底）。
+**验证策略（2026-12-10 定稿）**：压缩功能**不安排单独的部署实测轮次**，随实际使用中对涉及图片观察验证。使用中遇到异常时对照以下清单排查：
+
+- GIF/TIFF 压缩写回后格式与尺寸不变、可正常显示
+- 动图 GIF optimize 后播放正常（disposal 优化帧在思源图片渲染下）
+- magick.wasm 按需加载（15MB 应只在首次 gif/tiff 操作时 fetch；网络面板确认）
+- 内核对 `.wasm` 的 Content-Type（`application/wasm` 最好；`ensureMagick` 用 fetch+字节传入，非流式编译可兜底）
+- 四老格式（jpeg/png/webp/avif）行为无回归
 
 ## 动图 GIF 压缩（2026-12-08 新增，优先无损）
 
@@ -150,4 +156,4 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 - 校验层 `validateOutput` 仅对 `expected.format === 'gif'` 放行动画产物（其余格式产物变多帧仍拒绝，防解码/编码错乱）
 - 帧数经 `AdapterOutput.frames` → worker result 消息 → `CompressOutcome.frames` 一路回传，`PreviewData.animated` 驱动参数面板：动图隐藏无损开关与量化滑条，显示固定无损提示（新 i18n 键 `paramGifAnimated`）
 - 动图预览：blob URL 在 `<img>` 中直接播放动画，无需 TIFF 式位图
-- 待实测：动图 optimize 后播放正常（disposal 优化帧在思源图片渲染下）、量化静图与动图写回均格式不变
+- 待使用中验证：动图 optimize 后播放正常、写回格式不变（并入上方验证清单）

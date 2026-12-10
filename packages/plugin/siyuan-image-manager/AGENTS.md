@@ -15,9 +15,9 @@
 
 ## 架构
 
-基于官方模板 `siyuan-note/plugin-sample-vite-vue` 新建的插件包（当前为脚手架）。构建栈是 **Vite + Vue 3**。
+基于官方模板 `siyuan-note/plugin-sample-vite-vue` 新建的插件包。构建栈是 **Vite + Vue 3**。当前核心功能是**单张图片压缩**：右键图片菜单 → 压缩 → 预览（调参 / 重新压缩）→ 写回 → 刷新编辑器。
 
-图片压缩功能的技术选型与设计见 [docs/design.md](./docs/design.md)（jsquash 系列 + magick-wasm，草案阶段，支持格式清单待确认）。
+技术选型：jsquash 系列（jpeg/png/webp/avif）+ `@imagemagick/magick-wasm`（gif/tiff；动图 GIF 仅无损 optimize，静图有损 = 调色板量化）。设计见 [docs/design.md](./docs/design.md)；实现现状、API 核对结论、构建 spike 与 Bug 记录见 [docs/impl-single-image.md](./docs/impl-single-image.md)，**实现细节以 impl 文档为准**。
 
 ### 插件生命周期
 
@@ -31,17 +31,30 @@
 
 ### 模块结构
 
-| 路径                       | 职责                                                                                           |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `src/index.ts`             | 插件入口，继承 `Plugin`，负责平台标记与生命周期                                                |
-| `src/main.ts`              | Vue 初始化：`init(plugin)` 建容器并挂载，`destroy()` 卸载，`usePlugin()` 单例取当前实例        |
-| `src/utils/index.ts`       | `getDomByVueComponent(component)`，把 Vue 组件挂成 DOM                                         |
-| `src/types/index.d.ts`     | 仅保留本包的 `Window` 扩展（`_sy_image_manager`）；思源基础全局类型由 `sy-api` lib 提供        |
-| `src/types/vue.d.ts`       | `*.vue` 模块声明，供 `tsc` 检查                                                                |
-| `src/env.d.ts`             | `*.scss` 模块声明                                                                              |
-| `src/App.vue`              | 根组件（当前为模板演示：顶栏按钮、状态栏两种挂法、`sy-vite-component` 控件示例），按新功能重写 |
-| `sy-vite-component`（lib） | 思源风格基础控件（`SyButton`~`SyTextarea`），共享 lib：`packages/lib/sy-vite-component`        |
-| `src/i18n/`                | `en_US.json`、`zh_CN.json`（**下划线**命名，与 `plugin.json` 里的 `zh-CN` 键名不同）           |
+| 路径                             | 职责                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                   | 插件入口，继承 `Plugin`：平台标记、生命周期、`open-menu-image` 菜单注册（压缩入口）、设置面板占位 |
+| `src/main.ts`                    | Vue 初始化：`init(plugin)` 建容器并挂载，`destroy()` 卸载，`usePlugin()` 单例取当前实例           |
+| `src/core/format.ts`             | 格式检测：magic bytes 全量嗅探（不信扩展名）+ 动图判定；`detectImage` 动图仅 GIF 放行             |
+| `src/core/read.ts`               | 文件读取：`data-src` 解析候选路径（全局 / 笔记本级 / 文档级 assets）→ `/api/file/getFile`         |
+| `src/core/settings.ts`           | 参数模型：每格式默认参数 + `saveData`/`loadData` 持久化（带 schemaVersion）                       |
+| `src/core/single-image.ts`       | 单张压缩用例编排：读取 → 检测 → 压缩 → 校验 → 预览 → 写回 → 刷新                                  |
+| `src/core/compress.ts`           | 压缩客户端 `CompressService`：外置 module Worker + 串行队列 + TIFF 预览通道                       |
+| `src/core/validate.ts`           | 写回前字节级校验：格式一致、尺寸不变、确有收益（no-gain 不写回）                                  |
+| `src/core/writeback.ts`          | `putFile` multipart 写回（工作空间根基准路径）+ 写后自校验                                        |
+| `src/worker/compress.worker.ts`  | Worker：按格式分派 jsquash / magick 适配器（magick 动态 import 懒加载）                           |
+| `src/worker/adapters/jsquash.ts` | jpeg/png/webp/avif 压缩（直连 ST 子路径，避开 MT/pthread 构建）                                   |
+| `src/worker/adapters/magick.ts`  | gif/tiff 压缩（magick-wasm；动图 GIF 固定无损 optimize，静图有损 = 调色板量化）                   |
+| `src/worker/protocol.ts`         | 主线程 / Worker 消息协议（compress / preview / result / error）                                   |
+| `src/ui/PreviewDialog.vue`       | 预览弹窗：前后对比、按格式渲染的参数面板、重新压缩                                                |
+| `src/ui/preview.ts`              | 弹窗承载：思源 `Dialog` + 渲染函数挂载（保证 reactive 字段刷新）                                  |
+| `src/utils/index.ts`             | `getDomByVueComponent(component)`，把 Vue 组件挂成 DOM                                            |
+| `src/types/index.d.ts`           | 仅保留本包的 `Window` 扩展（`_sy_image_manager`）；思源基础全局类型由 `sy-api` lib 提供           |
+| `src/types/vue.d.ts`             | `*.vue` 模块声明，供 `tsc` 检查                                                                   |
+| `src/env.d.ts`                   | `*.scss` 模块声明                                                                                 |
+| `src/App.vue`                    | 根组件（模板演示：顶栏按钮、状态栏两种挂法、`sy-vite-component` 控件示例），按新功能重写          |
+| `sy-vite-component`（lib）       | 思源风格基础控件（`SyButton`~`SyTextarea`），共享 lib：`packages/lib/sy-vite-component`           |
+| `src/i18n/`                      | `en_US.json`、`zh_CN.json`（**下划线**命名，与 `plugin.json` 里的 `zh-CN` 键名不同）              |
 
 模板自带的 `src/api.ts`（思源 API 封装）已删除——需要思源 API 时引入 `sy-api` lib（`packages/lib/sy-api`）。
 
@@ -51,6 +64,8 @@
 
 - `package.json` 的 `build` / `dev` 都是 `vite build`（watch 加 `--watch`），构建编排全部在根 `scripts/vite-plugin-config.ts` 工厂；watch 与 production 一律构建到包内 `dist/`
 - 工厂负责静态资源复制（`README*.md`、`icon.png`、`preview.png`、`src/i18n/**` 摊平到 `dist/i18n/`）、元数据合成、生产构建注入 LICENSE banner 并由 `vite-plugin-zip-pack` 打包 `dist/` 为 `package.zip`
+- **压缩功能产物形态**（体积关键，勿回退为内联）：Worker 经 `?worker&url` 外置为 `dist/assets/` 真实文件；wasm 全部为独立文件——jsquash 8 个 + `magick.wasm`（15.13MB，`@imagemagick/magick-wasm/dist/x64/`）由包内 `viteStaticCopy` 平铺复制到 `dist/assets/`；包级 `wasmExternalize()` vite 插件把 jsquash glue 的 wasm 静态资产引用改写为运行时解析（必须注入 `worker.plugins`）。wasm 在对应格式首次压缩时由 worker fetch，URL 约定 `{origin}/plugins/<name>/assets/`（依赖内核把 `data/plugins/<name>/` 伺服在 `/plugins/<name>/`）
+- 依赖分层：`@imagemagick/magick-wasm` 在 `dependencies`（wasm 运行时按字节加载）；jsquash 全系在 `devDependencies`
 - `@` 别名由 vite 原生 `resolve.tsconfigPaths` 从包内 `tsconfig.json` 的 `paths` 读取
 - `siyuan` 依赖为 `catalog`（与仓库内其他插件包一致）
 
@@ -59,3 +74,4 @@
 1. 界面文案统一走 `this.i18n.*`
 2. `Window._sy_image_manager` 命名空间存放插件对外暴露的接口
 3. `meta.json` 的 `displayName` / `description` 需带 `default` 文案（`pnpm check` 校验）
+4. 压缩管线：写回格式与尺寸不变（校验强制）；弹窗内参数为单次值、不写回设置；动图 GIF 仅无损 optimize；压缩效果验证随实际使用进行，不设单独实测轮次
