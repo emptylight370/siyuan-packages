@@ -234,7 +234,7 @@
 
         <div class="sim-settings__actions">
           <SyButton class="sim-settings__btn" @click="restoreDefaults">{{ strings.restore }}</SyButton>
-          <SyButton class="sim-settings__btn" @click="emit('save')">{{ strings.save }}</SyButton>
+          <SyButton class="sim-settings__btn" @click="onSaveClick">{{ strings.save }}</SyButton>
         </div>
       </div>
     </template>
@@ -260,6 +260,12 @@ const show = defineModel<boolean>('show', { default: true });
 const onClose = () => {
   show.value = false;
   emit('close');
+};
+
+/** 保存后关闭面板：落盘在调用方的 save 处理中异步进行，参数快照已同步取得，卸载不影响写入 */
+const onSaveClick = () => {
+  emit('save');
+  onClose();
 };
 
 /** 恢复默认值：仅重置内存态（仍需「保存」落盘）。 */

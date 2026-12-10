@@ -9,8 +9,12 @@ import type { CompressibleFormat } from './format';
 
 export const SETTINGS_SCHEMA_VERSION = 1;
 
-/** 主存储槽名：SDK 1.3.0 起 loadData/saveData 必填 storageName */
-export const SETTINGS_STORAGE_KEY = 'siyuan-image-manager';
+/**
+ * 主存储槽名：SDK 1.3.0 起 loadData/saveData 必填 storageName；
+ * 思源按 storageName 原文落盘（不追加扩展名）到 data/storage/<插件名>/ 下，
+ * 传入带 .json 后缀的完整文件名，落盘即 config.json
+ */
+export const SETTINGS_STORAGE_KEY = 'config.json';
 
 export interface JpegParams {
     /** 0–100（mozjpeg 口径） */

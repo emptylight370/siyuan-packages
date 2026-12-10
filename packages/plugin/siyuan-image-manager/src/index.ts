@@ -80,12 +80,12 @@ export default class ImageManager extends Plugin {
         // 后续的整理/查重/批量等功能追加为同级子入口
         detail.menu.addItem({
             id: 'siyuan-image-manager-root',
-            iconHTML: '',
+            icon: 'iconImage',
             label: this.i18n.menuRoot,
             submenu: [
                 {
                     id: 'siyuan-image-manager-compress',
-                    iconHTML: '',
+                    icon: 'iconContract',
                     label: this.i18n.compressImage,
                     click: () => {
                         void this.onCompressClick(src, detail.protyle);
