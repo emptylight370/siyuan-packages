@@ -31,7 +31,7 @@ jobs:
           fetch-tags: true
 
       # mise 提供 node（类型剥离需 23.6+，须在运行 .ts 脚本前就绪）
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       # 处理 tag，提取包名和版本
       - name: Parse tag
@@ -84,7 +84,7 @@ jobs:
       - name: Get packaged version
         if: steps.state.outputs.skip != 'true'
         id: packaged
-        uses: emptylight370/jq-action@d3ea3c0c3449b4a3687c65ec46a3e23f801e4137 # v2.0.0
+        uses: emptylight370/jq-action@d535eb33857532b589db596de981e32efa82c025 # v2.0.1
         with:
           data: ${{ steps.meta.outputs.dir }}/dist/plugin.json
           filter: .version
