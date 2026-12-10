@@ -72,6 +72,10 @@ export default class ImageManager extends Plugin {
 
     private readonly onOpenMenuImage = (event: { detail: ImageMenuDetail }) => {
         const { detail } = event;
+        // 编辑器只读（阅读模式 / 全局只读会置 disabled）时不添加菜单：
+        // 插件功能本质是写操作，只读编辑器下不提供入口（不影响菜单其它部分）
+        const isReadonly = detail.protyle.disabled === true;
+        if (isReadonly) return;
         const img = detail.element.querySelector('img');
         if (!img) return;
         const src = img.getAttribute('data-src') ?? img.getAttribute('src') ?? '';
