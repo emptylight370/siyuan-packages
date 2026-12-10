@@ -24,6 +24,14 @@
 
 发布仓库：[emptylight370/siyuan-ignoreeditor](https://github.com/emptylight370/siyuan-ignoreeditor/releases)
 
+### siyuan-image-manager
+
+[图片管理器](packages/plugin/siyuan-image-manager/)
+
+说明文档：[简体中文](packages/plugin/siyuan-image-manager/README.zh-CN.md) | [English](packages/plugin/siyuan-image-manager/README.md)
+
+发布仓库：[emptylight370/siyuan-image-manager](https://github.com/emptylight370/siyuan-image-manager/releases)
+
 ### siyuan-ttf-Alibaba_PuHui_Sans
 
 [阿里巴巴普惠体](packages/plugin/siyuan-ttf-Alibaba_PuHui_Sans/)
