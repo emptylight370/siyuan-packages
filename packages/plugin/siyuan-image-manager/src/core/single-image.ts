@@ -14,7 +14,8 @@ import { formatBytes, showPreviewDialog, type PreviewData } from '@/ui/preview';
 type SupportedFormat = CompressibleFormat;
 
 export interface SingleImageContext {
-    settings: StoredSettings;
+    /** 实时读取持久化设置（设计定稿：预览弹出时读取，读取失败回退默认值） */
+    getSettings: () => Promise<StoredSettings>;
     /** 插件 i18n */
     i18n: Record<string, string>;
     /** 共享 Worker 压缩服务（串行队列） */
@@ -24,6 +25,9 @@ export interface SingleImageContext {
 
 export async function compressSingleImage(ctx: SingleImageContext, src: string, protyle: IProtyle): Promise<void> {
     const i18n = ctx.i18n;
+    // 设置面板「保存」才落盘；这里实时读取（失败由 loadSettings 回退默认值），
+    // 保证设置面板的修改在下次压缩立即生效
+    const settings = await ctx.getSettings();
     const resolved = resolveStoragePath(src, protyle.path?.replace(/.sy$/i, ''));
     if (!resolved) {
         showMessage(i18n.unsupportedPath, 6000, 'error');
@@ -60,7 +64,7 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
     // 当前生效产物（重新压缩后更新）
     let current: CompressOutcome;
     try {
-        current = await ctx.compressService.compress(format, originalBytes, paramsFor(ctx.settings, format));
+        current = await ctx.compressService.compress(format, originalBytes, paramsFor(settings, format));
     } catch (err) {
         URL.revokeObjectURL(originalUrl);
         showMessage(`${i18n.compressFailed}: ${String(err)}`, 6000, 'error');
@@ -96,7 +100,7 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
         height: current.height,
         format,
         animated: (current.frames ?? 1) > 1,
-        params: reactive(structuredClone(paramsFor(ctx.settings, format))) as unknown as Record<string, unknown>,
+        params: reactive(structuredClone(paramsFor(settings, format))) as unknown as Record<string, unknown>,
         compressing: false,
         strings: {
             title: i18n.previewTitle,

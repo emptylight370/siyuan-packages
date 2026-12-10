@@ -106,7 +106,8 @@ export async function compressWithJsquash(
                 quality: webpParams.quality,
                 method: webpParams.method,
                 use_sharp_yuv: webpParams.useSharpYuv ? 1 : 0,
-                near_lossless: Math.round(webpParams.nearLossless),
+                // near_lossless 仅作用于 lossless 编码，有损模式下不传
+                near_lossless: webpParams.lossless ? Math.round(webpParams.nearLossless) : 0,
             });
             return { product: new Uint8Array(product), width: image.width, height: image.height };
         }

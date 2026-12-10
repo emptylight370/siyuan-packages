@@ -56,7 +56,12 @@ export interface GifParams {
 }
 
 export interface TiffParams {
-    /** true=无损重压缩（Deflate，默认）；false=JPEG 压缩写 TIFF（有损，UI 提示画质损失） */
+    /**
+     * 有损档总开关（设置面板）：false（默认）= 压缩一律无损（Deflate），
+     * 预览面板不出现有损选项；true = 预览面板可切换 lossless/quality
+     */
+    allowLossy: boolean;
+    /** true=无损重压缩（Deflate，默认）；false=JPEG 压缩写 TIFF（有损） */
     lossless: boolean;
     /** 0–100（仅有损档生效） */
     quality: number;
@@ -78,8 +83,8 @@ export const DEFAULT_PARAMS: FormatParams = {
     png: { level: 2 },
     webp: { lossless: false, quality: 80, method: 4, useSharpYuv: false, nearLossless: 0 },
     avif: { quality: 60, lossless: false },
-    gif: { lossless: false, quality: 75 },
-    tiff: { lossless: true, quality: 75 },
+    gif: { lossless: true, quality: 75 },
+    tiff: { allowLossy: false, lossless: true, quality: 75 },
 };
 
 export function defaultSettings(): StoredSettings {

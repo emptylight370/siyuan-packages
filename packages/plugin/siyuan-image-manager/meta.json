@@ -10,5 +10,6 @@
   },
   "keywords": [],
   "icon": "icon.png",
-  "preview": "preview.png"
+  "preview": "preview.png",
+  "disabledInPublish": true
 }

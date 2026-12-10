@@ -54,11 +54,14 @@ export async function compressWithMagick(
 ): Promise<AdapterOutput> {
     const fmt = MAGICK_FORMAT[format];
     if (!fmt) throw new Error('magick adapter does not support ' + format);
-    const p = params as { lossless: boolean; quality: number };
+    const p = params as { lossless: boolean; quality: number; allowLossy?: boolean };
 
     if (format === 'gif') return compressGif(bytes, p);
+    // TIFF 有损档受设置面板「允许有损压缩」门控：未启用（allowLossy 缺省/false）
+    // 时强制无损——防历史存储的 lossless:false 在门控关闭后漏过
+    const lossless = p.lossless || (format === 'tiff' && p.allowLossy !== true);
     return await ImageMagick.read(bytes, fmt, (img) => {
-        if (p.lossless) {
+        if (lossless) {
             img.setCompression(CompressionMethod.Zip);
         } else {
             img.quality = Math.round(p.quality);

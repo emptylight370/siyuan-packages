@@ -38,20 +38,20 @@
 
 扩展名 → 格式归一：六个 JPEG 变体（`.jpg/.jpe/.jpeg/.jfif/.pjp/.pjpeg`）是同一格式（各变体只是元数据/头部差异），统一按 JPEG 处理；`.tif/.tiff` 同理。
 
-| 格式（扩展名）                               | 解码             | 编码/优化                         | 有损                              | 无损                              | 实现层         | 备注                                               |
-| -------------------------------------------- | ---------------- | --------------------------------- | --------------------------------- | --------------------------------- | -------------- | -------------------------------------------------- |
-| JPEG（.jpg/.jpe/.jpeg/.jfif/.pjp/.pjpeg）    | `@jsquash/jpeg`  | `@jsquash/jpeg` encode（mozjpeg） | ✅ quality / 渐进式 / 色度抽样    | —                                 | jsquash        | 主力路径                                           |
-| PNG（.png）                                  | `@jsquash/png`   | `@jsquash/oxipng` optimise        | ❌（jsquash 无 imagequant）       | ✅ 优化级别                       | jsquash        | 主力路径                                           |
-| WebP（.webp，静态）                          | `@jsquash/webp`  | `@jsquash/webp` encode（libwebp） | ✅ quality / method               | ✅ lossless / near-lossless       | jsquash        | 动画 WebP（`ANIM` chunk）跳过                      |
-| AVIF（.avif，静态）                          | `@jsquash/avif`  | `@jsquash/avif` encode            | ✅ quality                        | ✅ lossless                       | jsquash        | 动画 AVIF 跳过（检测方式待确认 #4）                |
-| GIF（.gif，静态）                            | magick-wasm 直读 | magick-wasm                       | ✅ 调色板量化（颜色数可调）       | ✅ `-layers optimize`             | magick-wasm    | 动画 GIF 跳过（帧数 > 1 检测，见 §5）              |
-| TIFF（.tif/.tiff）                           | magick-wasm 直读 | magick-wasm                       | 可选，默认关闭（UI 提示画质损失） | ✅ LZW→Deflate/ZIP 重压缩（默认） | magick-wasm    | 内核靠转码预览显示，写回保持原格式                 |
-| BMP（.bmp）                                  | —                | —                                 | —                                 | —                                 | 跳过           | 收益有限，不做处理                                 |
-| APNG（.apng）                                | —                | —                                 | —                                 | —                                 | 跳过           | `acTL` chunk 检测；多帧，单帧管线会丢帧            |
-| ICO / CUR（.ico/.cur）                       | —                | —                                 | —                                 | —                                 | 跳过           | 多帧 icon + 文件本身极小，无压缩价值               |
-| SVG（.svg）                                  | —                | —                                 | —                                 | —                                 | 跳过           | 文本格式，不走像素管线                             |
-| 加密笔记本资源（src 带 `?box=`、文件名脱敏） | —                | —                                 | —                                 | —                                 | 检测命中即跳过 | 内核拒绝文件 API（code -3），需加密感知 API 才可行 |
-| HEIC / HEIF / MOV                            | —                | —                                 | —                                 | —                                 | 检测命中即跳过 | 含 Live Photo 成对文件                             |
+| 格式（扩展名）                               | 解码             | 编码/优化                         | 有损                                     | 无损                                | 实现层         | 备注                                                      |
+| -------------------------------------------- | ---------------- | --------------------------------- | ---------------------------------------- | ----------------------------------- | -------------- | --------------------------------------------------------- |
+| JPEG（.jpg/.jpe/.jpeg/.jfif/.pjp/.pjpeg）    | `@jsquash/jpeg`  | `@jsquash/jpeg` encode（mozjpeg） | ✅ quality / 渐进式 / 色度抽样           | —                                   | jsquash        | 主力路径                                                  |
+| PNG（.png）                                  | `@jsquash/png`   | `@jsquash/oxipng` optimise        | ❌（jsquash 无 imagequant）              | ✅ 优化级别                         | jsquash        | 主力路径                                                  |
+| WebP（.webp，静态）                          | `@jsquash/webp`  | `@jsquash/webp` encode（libwebp） | ✅ quality / method                      | ✅ lossless / near-lossless         | jsquash        | 动画 WebP（`ANIM` chunk）跳过                             |
+| AVIF（.avif，静态）                          | `@jsquash/avif`  | `@jsquash/avif` encode            | ✅ quality                               | ✅ lossless                         | jsquash        | 动画 AVIF 跳过（检测方式待确认 #4）                       |
+| GIF（.gif）                                  | magick-wasm 直读 | magick-wasm                       | ✅ 调色板量化（仅静图，颜色数可调）      | ✅ `-layers optimize`（静图与动图） | magick-wasm    | 动画 GIF 放行走无损 optimize（2026-12-08 放行，固定无损） |
+| TIFF（.tif/.tiff）                           | magick-wasm 直读 | magick-wasm                       | 门控可选：需设置面板启用「允许有损压缩」 | ✅ Deflate/ZIP 重压缩（默认）       | magick-wasm    | 内核靠转码预览显示，写回保持原格式                        |
+| BMP（.bmp）                                  | —                | —                                 | —                                        | —                                   | 跳过           | 收益有限，不做处理                                        |
+| APNG（.apng）                                | —                | —                                 | —                                        | —                                   | 跳过           | `acTL` chunk 检测；多帧，单帧管线会丢帧                   |
+| ICO / CUR（.ico/.cur）                       | —                | —                                 | —                                        | —                                   | 跳过           | 多帧 icon + 文件本身极小，无压缩价值                      |
+| SVG（.svg）                                  | —                | —                                 | —                                        | —                                   | 跳过           | 文本格式，不走像素管线                                    |
+| 加密笔记本资源（src 带 `?box=`、文件名脱敏） | —                | —                                 | —                                        | —                                   | 检测命中即跳过 | 内核拒绝文件 API（code -3），需加密感知 API 才可行        |
+| HEIC / HEIF / MOV                            | —                | —                                 | —                                        | —                                   | 检测命中即跳过 | 含 Live Photo 成对文件                                    |
 
 > TODO：jsquash 各包 encode 的 options 字段名以对应包 README 为准（如 `@jsquash/jpeg` 的 `quality`/`progressive`、`@jsquash/oxipng` 的 `level`/`interlace`），接入时逐个核对后固化到 §4 参数表。
 
@@ -59,27 +59,41 @@
 
 - 每种格式一个独立参数组，用户在设置界面（思源 `Setting`）中按格式调整；所有参数项带默认值，用户不改则用默认
 - 参数持久化走插件 `saveData`/`loadData`，结构带 `schemaVersion` 字段，升级时做兼容迁移
-- 参数按「有损 / 无损」分组展示；TIFF 有损档默认关闭，开启时界面提示「有损压缩会永久降低画质，存档类图片建议保持无损」，需用户显式确认
+- 参数按「有损 / 无损」分组展示
 
-默认值草案（TODO：以 §3 核对结果定稿）：
+**设置面板决策（2026-12-10 定稿；载体参照 `siyuan-ignoreeditor` 的 `SettingPage` 先例改进）**：
 
-| 格式 | 参数                   | 默认值                          |
-| ---- | ---------------------- | ------------------------------- |
-| JPEG | quality                | 0.80                            |
-| JPEG | progressive            | true                            |
-| JPEG | chroma subsampling     | 420                             |
-| PNG  | oxipng level           | 中（具体档位待核对）            |
-| WebP | quality                | 0.80                            |
-| WebP | method                 | 4                               |
-| AVIF | quality                | 0.60（AVIF 常用档位低于 JPEG）  |
-| AVIF | lossless               | false                           |
-| GIF  | 模式                   | 无损帧优化                      |
-| GIF  | 量化颜色数（有损模式） | 128                             |
-| TIFF | 压缩算法               | Deflate                         |
-| TIFF | deflate level          | 6（Balanced）                   |
-| TIFF | 有损模式开关           | false（开启时 UI 提示画质损失） |
+- **面板载体**：共享 lib `sy-vite-component` 的 **`SySettingPanel`**（b3-dialog 风格 Vue 面板：`v-model:show` / `zIndex` / `width` / `height`，header 插槽、拖拽移动与八方向缩放、scrim 点击关闭全部内置）——**不使用思源 `Setting` 类**（省去 `createActionElement` / `confirmCallback` / destroy 时序问题）
+- **挂载与清理**：`openSetting()` 新建容器 div → `createApp(SettingsPanel, { onClose })` → mount → append body；`onClose` 里 `unmount()` + `div.remove()`（ignoreeditor `App.vue` 同款，注册 `window._sy_image_manager.openSetting` 走关键约定 2）；面板内存态随关闭天然丢弃，无「取消还原」问题
+- **写入时机**：仅面板内「保存」按钮点击时写入（`saveSettings`），其余时刻一律只读；弹窗内的单次参数永不落盘（既有决策）
+- **配置文件生命周期**：首次「保存」前配置文件不存在；单张压缩流程在预览面板弹出时实时 `loadSettings` 读取（不在 onload 缓存复用），读取失败（文件不存在 / 解析失败 / schema 不匹配）回退默认值——`loadSettings` 的字段级合并已实现该语义
+- **不采用独立设置窗口**（`settingsWindow` 不做）；`meta.json` 已声明 `disabledInPublish: true`——插件功能本质是对工作空间的写操作，发布只读端整体禁用
+- **不做全局预设**（原待确认 #2 关闭）；提供「恢复默认值」按钮——一键把面板参数重置为 `DEFAULT_PARAMS`（仅内存态，仍需「保存」落盘）
+- **TIFF 有损档（2026-12-10 门控化）**：设置面板仅提供「允许有损压缩」开关（`allowLossy`，默认关）+ 常驻画质损失文案；启用后压缩弹窗才出现有损选项（无损开关 + quality），未启用时压缩一律无损（适配器按 `allowLossy` 强制，防历史存储漏过）；是否再弹窗二次确认稍后决定
+- **GIF 组**：加文案说明「动图固定无损帧优化，参数仅对静图生效」；静图默认开无损
+- **控件选型**：布尔开关 `SyCheckbox`（= b3-switch）、下拉 `SySelect`（色度抽样）、文本/数字 `SyInput`、按钮 `SyButton`；滑条 lib 未封装，用原生 `b3-slider`（预览面板已实测）；布局用 `fn__*` 工具类，不写功能级控件样式覆盖（lib 约定）
+- **移动端**：`SySettingPanel` 默认 60vw/80vh，移动端按 `isMobile` 传 92vw/92vh（预览面板 mobile 先例）
 
-> TODO：是否提供「高质量 / 均衡 / 最小体积」全局预设覆盖各格式参数——待确认 #4。
+默认值（实现口径以 `src/core/settings.ts` 的 `DEFAULT_PARAMS` 为准，本表为早期草案）：
+
+| 格式 | 参数                   | 默认值                                                   |
+| ---- | ---------------------- | -------------------------------------------------------- |
+| JPEG | quality                | 0.80                                                     |
+| JPEG | progressive            | true                                                     |
+| JPEG | chroma subsampling     | 420                                                      |
+| PNG  | oxipng level           | 中（具体档位待核对）                                     |
+| WebP | quality                | 0.80                                                     |
+| WebP | method                 | 4                                                        |
+| AVIF | quality                | 0.60（AVIF 常用档位低于 JPEG）                           |
+| AVIF | lossless               | false                                                    |
+| GIF  | 模式                   | 无损帧优化（静图默认无损）                               |
+| GIF  | 量化颜色数（有损模式） | 实现为 quality 0–100 → colors 2–256 映射（见 impl 文档） |
+| TIFF | 压缩算法               | Deflate                                                  |
+| TIFF | deflate level          | 6（Balanced）                                            |
+| TIFF | 允许有损压缩（门控）   | false（启用后压缩弹窗可选有损）                          |
+| TIFF | 有损模式开关           | true（压缩弹窗内选择，仅门控开启时可见）                 |
+
+> 注：gif 默认无损已同步进代码（`DEFAULT_PARAMS.gif.lossless = true`）。
 
 ## 5. 架构
 
@@ -89,7 +103,7 @@
    ↓
 检测阶段   扩展名快速路径 + magic bytes 兜底
    ↓        ├─ HEIC/HEIF/MOV → 标记 skipped（实况照片/不支持的宿主格式）
-   ↓        ├─ 动画帧：APNG（acTL）/ 动画 WebP（ANIM）/ 动画 GIF（帧数 > 1）→ 标记 skipped（防丢帧）
+   ↓        ├─ 动画帧：APNG（acTL）/ 动画 WebP（ANIM）→ 标记 skipped（防丢帧）；动画 GIF → magick 集合管线（固定无损 optimize）
    ↓        ├─ BMP / SVG / ICO/CUR → 标记 skipped（无处理价值/不走像素管线）
    ↓        └─ 其余 → 进入处理队列
 处理阶段   Worker 内按格式分发：
@@ -123,10 +137,14 @@
 
 ## 6. 待确认事项
 
-1. **动画格式检测的实现细节**：GIF 需解析图像描述符统计帧数（>1 为动画）；动画 AVIF 无 PNG/WebP 那样简单的单 chunk 标记——接入时统一在检测层实现并核对 `@jsquash/avif` 解码行为
-2. **全局预设**：是否在每格式参数之外提供一键预设
+已决策（2026-12-10）：全局预设**不做**（原 #2）；动画格式检测已实现（原 #1）；jsquash/magick-wasm 版本与参数 schema 已锁定（原 #6，见 `package.json` 与 `src/core/settings.ts`）。
+
+**设置面板载体变更（2026-12-10）**：原定思源 `Setting` 类方案，核对完成后改用 `SySettingPanel` 共享 lib 面板（参照 siyuan-ignoreeditor 先例，见 §4）。原核对结论（源码 `app/src/plugin/Setting.ts` + 本地 `plugin-sample-ref` / `plugin-sample-vite-vue-ref`）作废存档：`Setting` 无取消回调、`createActionElement` 每次重建、`destroyCallback` 保存关闭时也触发、`b3-select`/`b3-text-field` 等类名存在——这些不再是本插件的实现约束，但 lib 的 `SySettingPanel` / `SyCheckbox` / `SySelect` / `SyInput` 正是同套 `b3-*` 样式的封装，类名核对结论由 lib 层继承。
+
+剩余：
+
+1. **TIFF 有损是否需要弹窗二次确认**（当前定为面板内文案提醒，稍后决定）
+2. **移动端实机确认**：`SySettingPanel` 92vw/92vh 下长表单（6 格式参数组）的滚动表现
 3. **assets 扫描方式**：单张模式入口已确认（`open-menu-image` 事件 + 路径解析与落盘三级规则，见 [impl-single-image.md](./impl-single-image.md)）；批量模式的文档图片枚举方式仍 TODO
 4. **emojis 处理细节**：目录已确认（`data/emojis/`，文件 API 可用，SVG 跳过，`appearance/emojis/` 勿动）；剩余——遍历范围、独立开关、最小体积阈值
-5. **写回细节**：已确认（`putFile` multipart、路径基准工作空间根、静默失败需写回后自校验、写回成功后调 `reloadProtyle` 重载编辑器刷新显示），细节见 [impl-single-image.md](./impl-single-image.md)
-6. **jsquash/magick-wasm 精确版本与参数 schema**：接入时锁定版本并固化 §4 表
-7. **批量模式「逐张确认」开关**：是否提供、默认值，接入时结合预览面板交互定稿
+5. **批量模式「逐张确认」开关**：是否提供、默认值，接入时结合预览面板交互定稿

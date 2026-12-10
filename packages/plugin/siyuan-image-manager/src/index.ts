@@ -1,9 +1,10 @@
-import { getFrontend, showMessage, type IProtyle } from 'siyuan';
+import { getFrontend, type IProtyle } from 'siyuan';
 import { Plugin } from 'siyuan';
 import Meta from '@/../meta.json';
 import { CompressService } from '@/core/compress';
-import { loadSettings, type StoredSettings } from '@/core/settings';
+import { loadSettings } from '@/core/settings';
 import { compressSingleImage } from '@/core/single-image';
+import { openSettings } from '@/ui/settings';
 
 let PluginInfo = {
     version: '',
@@ -37,7 +38,6 @@ export default class ImageManager extends Plugin {
     public platform!: SyFrontendTypes;
     public readonly version = version;
 
-    private settings: StoredSettings | null = null;
     private compressService: CompressService | null = null;
 
     async onload() {
@@ -55,8 +55,6 @@ export default class ImageManager extends Plugin {
             this.isElectron = false;
         }
 
-        this.settings = await loadSettings(this);
-
         // 引用稳定的事件处理（仓库约定：预绑定箭头函数属性）
         this.eventBus.on('open-menu-image', this.onOpenMenuImage);
     }
@@ -68,8 +66,8 @@ export default class ImageManager extends Plugin {
     }
 
     openSetting() {
-        // TODO(阶段二)：实现设置面板（全局默认压缩参数）；当前无 UI，占位避免设置入口报错
-        showMessage(this.i18n.settingNotReady, 4000, 'info');
+        // 设置面板（SySettingPanel）：打开时实时读取，仅面板内「保存」落盘
+        openSettings(this, this.i18n, this.isMobile);
     }
 
     private readonly onOpenMenuImage = (event: { detail: ImageMenuDetail }) => {
@@ -106,7 +104,8 @@ export default class ImageManager extends Plugin {
     private async onCompressClick(src: string, protyle: IProtyle): Promise<void> {
         await compressSingleImage(
             {
-                settings: this.settings ?? (await loadSettings(this)),
+                // 实时读取（loadSettings 失败回退默认值），设置面板保存后下次压缩即生效
+                getSettings: () => loadSettings(this),
                 i18n: this.i18n,
                 compressService: this.ensureService(),
                 isMobile: this.isMobile,

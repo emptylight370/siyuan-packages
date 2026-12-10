@@ -159,15 +159,18 @@
             </template>
           </template>
           <template v-else-if="format === 'tiff'">
-            <label class="sim-preview__check">
-              <input v-model="params.lossless" class="b3-switch" type="checkbox" />
-              {{ strings.tiffLossless }}
-            </label>
-            <label v-if="!params.lossless"
-              >{{ strings.tiffQuality }}
-              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
-              <span class="sim-preview__value">{{ params.quality }}</span>
-            </label>
+            <!-- 有损档受设置面板「允许有损压缩」门控（allowLossy）：未启用时不出现 -->
+            <template v-if="params.allowLossy">
+              <label class="sim-preview__check">
+                <input v-model="params.lossless" class="b3-switch" type="checkbox" />
+                {{ strings.tiffLossless }}
+              </label>
+              <label v-if="!params.lossless"
+                >{{ strings.tiffQuality }}
+                <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
+                <span class="sim-preview__value">{{ params.quality }}</span>
+              </label>
+            </template>
           </template>
           <template v-else-if="format === 'avif'">
             <label class="sim-preview__check">

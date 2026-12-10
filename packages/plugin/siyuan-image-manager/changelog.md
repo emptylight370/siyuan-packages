@@ -1,5 +1,25 @@
-## [0.0.1](https://github.com/emptylight370/siyuan-image-manager/compare/84d24889a6cbe889fbf9aad97b576d23aac5b175...siyuan-image-manager@0.0.1) (2026-12-02)
+## [0.0.1](https://github.com/emptylight370/siyuan-image-manager/compare/84d24889a6cbe889fbf9aad97b576d23aac5b175...siyuan-image-manager@0.0.1) (2026-12-10)
+
+### ✨ Features | 功能
+
+- 初步实现单图片压缩 ([4f7f609](https://github.com/emptylight370/siyuan-image-manager/commit/4f7f60956bc772791fe00f91ec7bfcf6c0d52ad0))
+- 面板按图片长宽比切换对比方式 ([77a6edd](https://github.com/emptylight370/siyuan-image-manager/commit/77a6edda921b11a0c7d85006b506b805bc7d73a3))
+- 添加一些高级选项 ([391bca1](https://github.com/emptylight370/siyuan-image-manager/commit/391bca15f242d18e352a50c393f2380e8e09445d))
+- 添加参数说明文本 ([9e4a55d](https://github.com/emptylight370/siyuan-image-manager/commit/9e4a55dfbb3d210a5f0378ecac17f1171ce4cd88))
+- 实现静态gif和tiff压缩 ([5c18c3f](https://github.com/emptylight370/siyuan-image-manager/commit/5c18c3f1f75bb7e685259dfeac93d700c552ea4b))
+- 实现动图gif压缩 ([af13a17](https://github.com/emptylight370/siyuan-image-manager/commit/af13a1797f3deee1c8a8cc9a65ff20120f90adbd))
+
+### 🐛 Bug Fixes | 问题修复
+
+- 默认参数无法压缩图片时仍然打开压缩弹窗 ([b36eb4b](https://github.com/emptylight370/siyuan-image-manager/commit/b36eb4b3a973df944f11312c98c1aa79961a1107))
+- 压缩弹窗相关问题 ([afbc17d](https://github.com/emptylight370/siyuan-image-manager/commit/afbc17dfb5c865c2dd3f4452460f48dc599be09d))
 
 ### 📄 Documentation | 文档
 
 - 图片管理器插件设计文档 ([84d2488](https://github.com/emptylight370/siyuan-image-manager/commit/84d24889a6cbe889fbf9aad97b576d23aac5b175))
+- 更新LICENSE说明 ([587b25b](https://github.com/emptylight370/siyuan-image-manager/commit/587b25b5e0aab4810775a677a1e25796350b4b45))
+- 更新设计文档 ([3722f52](https://github.com/emptylight370/siyuan-image-manager/commit/3722f525c5e3fb4661a05e5360659a7371a6c7b3))
+
+### ⚡ Performance | 性能优化
+
+- 优化打包后js文件体积 ([c82d409](https://github.com/emptylight370/siyuan-image-manager/commit/c82d409f6d1ff3bfb2b2c03d6231c2ed373d80d9))
