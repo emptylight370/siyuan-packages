@@ -1,3 +1,9 @@
+## [0.1.2](https://github.com/emptylight370/siyuan-image-manager/compare/siyuan-image-manager@0.1.1...siyuan-image-manager@0.1.2) (2026-12-10)
+
+### ✨ Features | 功能
+
+- 只读模式下不添加图片右键菜单 ([66feb40](https://github.com/emptylight370/siyuan-image-manager/commit/66feb4070c1565fd08bb39ffe994d744379750f1))
+
 ## [0.1.0](https://github.com/emptylight370/siyuan-image-manager/compare/84d24889a6cbe889fbf9aad97b576d23aac5b175...siyuan-image-manager@0.1.0) (2026-12-10)
 
 ### ✨ Features | 功能
