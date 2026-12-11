@@ -46,13 +46,10 @@
           ><b>{{ strings.format }}</b
           >{{ formatName }}</span
         >
-        <span
-          v-if="formatTip"
-          class="b3-tooltips b3-tooltips__n sim-preview__help"
-          :aria-label="formatTip"
-          @click.stop.prevent
-          ><svg><use xlink:href="#iconHelp"></use></svg
-        ></span>
+        <span v-if="similarity"
+          ><b>{{ strings.similarity }}</b
+          >{{ similarityLabel }}</span
+        >
       </div>
     </div>
     <div class="sim-preview__footer">
@@ -268,6 +265,7 @@ const props = defineProps<{
   height: number;
   format: string;
   animated: boolean;
+  similarity?: { ssim: number; psnr: number };
   params: Record<string, unknown>;
   compressing: boolean;
   strings: {
@@ -312,9 +310,8 @@ const props = defineProps<{
     sharpYuvTip: string;
     nearLosslessTip: string;
     avifQualityTip: string;
-    formatJpegTip: string;
-    formatPngTip: string;
     gifAnimated: string;
+    similarity: string;
   };
 }>();
 
@@ -346,15 +343,15 @@ const FORMAT_NAMES: Record<string, string> = {
 };
 const formatName = computed(() => FORMAT_NAMES[props.format] ?? props.format.toUpperCase());
 
-// 格式级整体说明（仅 jpeg/png 提供了文案；webp/avif 无）
-const formatTip = computed(() => {
-  if (props.format === 'jpeg') return props.strings.formatJpegTip;
-  if (props.format === 'png') return props.strings.formatPngTip;
-  return '';
-});
-
 const originalSizeLabel = computed(() => formatBytes(props.originalSize));
 const productSizeLabel = computed(() => formatBytes(props.productSize));
+// 相似度展示：SSIM 百分比 + PSNR（像素级一致时 PSNR 记 ∞）
+const similarityLabel = computed(() => {
+  const s = props.similarity;
+  if (!s) return '';
+  const psnr = Number.isFinite(s.psnr) ? `${s.psnr.toFixed(1)} dB` : '∞';
+  return `SSIM ${(s.ssim * 100).toFixed(2)}% · PSNR ${psnr}`;
+});
 const savedLabel = computed(() => {
   if (props.originalSize <= 0) return '0%';
   const ratio = Math.round(((props.originalSize - props.productSize) / props.originalSize) * 100);

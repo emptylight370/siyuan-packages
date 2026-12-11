@@ -51,9 +51,8 @@ export interface PreviewStrings {
     sharpYuvTip: string;
     nearLosslessTip: string;
     avifQualityTip: string;
-    formatJpegTip: string;
-    formatPngTip: string;
     gifAnimated: string;
+    similarity: string;
 }
 
 export type PreviewData = {
@@ -67,6 +66,8 @@ export type PreviewData = {
     format: string;
     /** 动图（GIF 帧数>1，固定无损优化）：参数面板隐藏有损选项 */
     animated: boolean;
+    /** 压缩前后相似度（仅有损路径计算；无损档为 undefined） */
+    similarity?: { ssim: number; psnr: number };
     /** 当前压缩参数（reactive，参数面板可编辑） */
     params: Record<string, unknown>;
     /** 重新压缩进行中（按钮禁用态） */

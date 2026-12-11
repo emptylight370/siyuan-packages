@@ -123,3 +123,17 @@ export async function tiffPreviewPng(bytes: Uint8Array): Promise<Uint8Array> {
         return out;
     });
 }
+
+/**
+ * 解码任意 magick 支持格式为 ImageData（相似度计算用）。
+ * 经 getPixels toByteArray("RGBA") 直出原始像素，无需 PNG 中转。
+ */
+export function decodeToImageData(bytes: Uint8Array, fmt: MagickFormat): ImageData {
+    return ImageMagick.read(bytes, fmt, (img) => {
+        const rgba = img.getPixels((pixels) => pixels.toByteArray(0, 0, img.width, img.height, 'RGBA'));
+        if (!rgba) throw new Error('magick pixel export failed');
+        // ImageData 构造器在 worker 全局可用（Chromium）
+        // 拷贝为自持 ArrayBuffer 的数组（ImageData 要求 ArrayBuffer 而非 SharedArrayBuffer 视图）
+        return new ImageData(new Uint8ClampedArray(rgba), img.width, img.height);
+    });
+}

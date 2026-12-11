@@ -157,3 +157,19 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 - 帧数经 `AdapterOutput.frames` → worker result 消息 → `CompressOutcome.frames` 一路回传，`PreviewData.animated` 驱动参数面板：动图隐藏无损开关与量化滑条，显示固定无损提示（新 i18n 键 `paramGifAnimated`）
 - 动图预览：blob URL 在 `<img>` 中直接播放动画，无需 TIFF 式位图
 - 待使用中验证：动图 optimize 后播放正常、写回格式不变（并入上方验证清单）
+
+## 设置面板（2026-12-10 落地）
+
+思源 `Setting` 类方案核对后改为共享 lib `SySettingPanel`（siyuan-ignoreeditor 先例，决策与核对结论见 design.md §4/§6）。实现：`ui/settings.ts`（编排：每次 openSetting 新建容器挂载、关闭即卸载、仅「保存」落盘）+ `ui/SettingsPanel.vue`（6 格式参数分组，TIFF 仅「允许有损压缩」门控开关，恢复默认值）。配套：`DEFAULT_PARAMS.gif.lossless = true`（静图默认无损）、压缩入口实时 `loadSettings`（配置文件 `config.json` 首次保存前不存在，读取失败回退默认）、存储槽名 `SETTINGS_STORAGE_KEY = 'config.json'`、菜单图标（iconImage / iconContract）、只读编辑器（`protyle.disabled`）不加菜单入口。
+
+## 压缩相似度指标（2026-12-11 新增）
+
+> 模块设计说明（指标定义/算法/查重复用规划）见 [compare.md](./compare.md)，本节仅记录落地情况。
+
+预览面板新增「相似度」信息（仅有损路径计算；无损档像素恒等无信息量）：
+
+- 指标：SSIM（0–1，主）+ PSNR（dB，辅），`src/worker/similarity.ts` 纯 JS 自实现零依赖——两张 ImageData 降采样（长边 ≤1024，最近邻）后 8×8 窗口逐通道计算平均；alpha < 128 像素不参与；Wang 标准常数 C1/C2
+- 像素来源：jsquash 格式 `decodePixels` 直解；gif/tiff 经 magick `getPixels toByteArray("RGBA")` 直出（未引入 `@jsquash/png` 解码链，`@jsquash/png` 仍为 devDependencies 未使用）
+- 数据流：worker 压缩后 `outcomeSimilarity`（有损判定：jpeg 恒有损；webp/avif/gif 看 lossless；tiff 需 allowLossy 门控且非无损）→ result 消息 `similarity` → `CompressOutcome` → `PreviewData` → 信息行展示（SSIM 百分比 + PSNR，像素级一致记 ∞），重新压缩同步更新
+- SSIM 比较核心按 design.md 查重漏斗设计，将来作为「候选对确认层」复用
+- 待使用中验证：各格式有损档的 SSIM/PSNR 数值分布是否合理（量化 GIF 的低分段尤其值得观察）

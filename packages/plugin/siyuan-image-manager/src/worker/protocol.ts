@@ -35,6 +35,8 @@ export interface CompressResultOk {
     preview?: ArrayBuffer;
     /** 帧数（magick GIF 管线报告；>1 即动图） */
     frames?: number;
+    /** 压缩前后相似度（仅有损路径计算） */
+    similarity?: { ssim: number; psnr: number };
 }
 
 export interface PreviewResultOk {

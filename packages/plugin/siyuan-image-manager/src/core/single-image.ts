@@ -100,6 +100,7 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
         height: current.height,
         format,
         animated: (current.frames ?? 1) > 1,
+        similarity: current.similarity,
         params: reactive(structuredClone(paramsFor(settings, format))) as unknown as Record<string, unknown>,
         compressing: false,
         strings: {
@@ -132,6 +133,7 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
             gifLossless: i18n.paramGifLossless,
             gifQuality: i18n.paramGifQuality,
             gifAnimated: i18n.paramGifAnimated,
+            similarity: i18n.previewSimilarity,
             tiffLossless: i18n.paramTiffLossless,
             tiffQuality: i18n.paramTiffQuality,
             qualityTip: i18n.paramQualityTip,
@@ -145,8 +147,6 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
             sharpYuvTip: i18n.paramSharpYuvTip,
             nearLosslessTip: i18n.paramNearLosslessTip,
             avifQualityTip: i18n.paramAvifQualityTip,
-            formatJpegTip: i18n.formatJpegTip,
-            formatPngTip: i18n.formatPngTip,
         },
     });
     // 弹窗关闭后置位：在途的重新压缩完成时据此丢弃产物（避免为已卸载组件创建 blob URL）
@@ -213,6 +213,7 @@ async function recompress(
         pv.width = next.width;
         pv.height = next.height;
         pv.animated = (next.frames ?? 1) > 1;
+        pv.similarity = next.similarity;
         showMessage(`${ctx.i18n.previewNewSize}: ${formatBytes(next.product.length)}`, 4000, 'info');
         return next;
     } catch (err) {

@@ -17,7 +17,7 @@
 
 基于官方模板 `siyuan-note/plugin-sample-vite-vue` 新建的插件包。构建栈是 **Vite + Vue 3**。当前核心功能是**单张图片压缩**：右键图片菜单 → 压缩 → 预览（调参 / 重新压缩）→ 写回 → 刷新编辑器。
 
-技术选型：jsquash 系列（jpeg/png/webp/avif）+ `@imagemagick/magick-wasm`（gif/tiff；动图 GIF 仅无损 optimize，静图有损 = 调色板量化）。设计见 [docs/design.md](./docs/design.md)；实现现状、API 核对结论、构建 spike 与 Bug 记录见 [docs/impl-single-image.md](./docs/impl-single-image.md)，**实现细节以 impl 文档为准**。
+技术选型：jsquash 系列（jpeg/png/webp/avif）+ `@imagemagick/magick-wasm`（gif/tiff；动图 GIF 仅无损 optimize，静图有损 = 调色板量化）。设计见 [docs/design.md](./docs/design.md)；实现现状、API 核对结论、构建 spike 与 Bug 记录见 [docs/impl-single-image.md](./docs/impl-single-image.md)，**实现细节以 impl 文档为准**；相似度比较模块（SSIM/PSNR，为将来查重复用）设计见 [docs/compare.md](./docs/compare.md)。
 
 ### 插件生命周期
 
@@ -31,30 +31,31 @@
 
 ### 模块结构
 
-| 路径                             | 职责                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `src/index.ts`                   | 插件入口，继承 `Plugin`：平台标记、生命周期、`open-menu-image` 菜单注册（压缩入口）、设置面板委托 |
-| `src/core/format.ts`             | 格式检测：magic bytes 全量嗅探（不信扩展名）+ 动图判定；`detectImage` 动图仅 GIF 放行             |
-| `src/core/read.ts`               | 文件读取：`data-src` 解析候选路径（全局 / 笔记本级 / 文档级 assets）→ `/api/file/getFile`         |
-| `src/core/settings.ts`           | 参数模型：每格式默认参数 + `saveData`/`loadData` 持久化（带 schemaVersion）                       |
-| `src/core/single-image.ts`       | 单张压缩用例编排：读取 → 检测 → 压缩 → 校验 → 预览 → 写回 → 刷新                                  |
-| `src/core/compress.ts`           | 压缩客户端 `CompressService`：外置 module Worker + 串行队列 + TIFF 预览通道                       |
-| `src/core/validate.ts`           | 写回前字节级校验：格式一致、尺寸不变、确有收益（no-gain 不写回）                                  |
-| `src/core/writeback.ts`          | `putFile` multipart 写回（工作空间根基准路径）+ 写后自校验                                        |
-| `src/worker/compress.worker.ts`  | Worker：按格式分派 jsquash / magick 适配器（magick 动态 import 懒加载）                           |
-| `src/worker/adapters/jsquash.ts` | jpeg/png/webp/avif 压缩（直连 ST 子路径，避开 MT/pthread 构建）                                   |
-| `src/worker/adapters/magick.ts`  | gif/tiff 压缩（magick-wasm；动图 GIF 固定无损 optimize，静图有损 = 调色板量化）                   |
-| `src/worker/protocol.ts`         | 主线程 / Worker 消息协议（compress / preview / result / error）                                   |
-| `src/ui/PreviewDialog.vue`       | 预览弹窗：前后对比、按格式渲染的参数面板、重新压缩                                                |
-| `src/ui/preview.ts`              | 弹窗承载：思源 `Dialog` + 渲染函数挂载（保证 reactive 字段刷新）                                  |
-| `src/ui/SettingsPanel.vue`       | 设置面板：`SySettingPanel`（共享 lib）承载，按格式分组的全局默认参数，保存 / 恢复默认             |
-| `src/ui/settings.ts`             | 面板编排：每次 `openSetting()` 新建容器挂载、关闭即卸载；仅「保存」按钮落盘，压缩入口实时读取设置 |
-| `src/utils/index.ts`             | `getDomByVueComponent(component)`，把 Vue 组件挂成 DOM                                            |
-| `src/types/index.d.ts`           | 本插件无自定义 `Window` 扩展（模板遗留已清理）；思源基础全局类型由 `sy-api` lib 提供              |
-| `src/types/vue.d.ts`             | `*.vue` 模块声明，供 `tsc` 检查                                                                   |
-| `src/env.d.ts`                   | `*.scss` 模块声明                                                                                 |
-| `sy-vite-component`（lib）       | 思源风格基础控件（`SyButton`~`SySettingPanel`），共享 lib：`packages/lib/sy-vite-component`       |
-| `src/i18n/`                      | `en_US.json`、`zh_CN.json`（**下划线**命名，与 `plugin.json` 里的 `zh-CN` 键名不同）              |
+| 路径                             | 职责                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                   | 插件入口，继承 `Plugin`：平台标记、生命周期、`open-menu-image` 菜单注册（压缩入口）、设置面板委托                         |
+| `src/core/format.ts`             | 格式检测：magic bytes 全量嗅探（不信扩展名）+ 动图判定；`detectImage` 动图仅 GIF 放行                                     |
+| `src/core/read.ts`               | 文件读取：`data-src` 解析候选路径（全局 / 笔记本级 / 文档级 assets）→ `/api/file/getFile`                                 |
+| `src/core/settings.ts`           | 参数模型：每格式默认参数 + `saveData`/`loadData` 持久化（带 schemaVersion）                                               |
+| `src/core/single-image.ts`       | 单张压缩用例编排：读取 → 检测 → 压缩 → 校验 → 预览 → 写回 → 刷新                                                          |
+| `src/core/compress.ts`           | 压缩客户端 `CompressService`：外置 module Worker + 串行队列 + TIFF 预览通道                                               |
+| `src/core/validate.ts`           | 写回前字节级校验：格式一致、尺寸不变、确有收益（no-gain 不写回）                                                          |
+| `src/core/writeback.ts`          | `putFile` multipart 写回（工作空间根基准路径）+ 写后自校验                                                                |
+| `src/worker/compress.worker.ts`  | Worker：按格式分派 jsquash / magick 适配器（magick 动态 import 懒加载）                                                   |
+| `src/worker/adapters/jsquash.ts` | jpeg/png/webp/avif 压缩（直连 ST 子路径，避开 MT/pthread 构建）                                                           |
+| `src/worker/adapters/magick.ts`  | gif/tiff 压缩（magick-wasm；动图 GIF 固定无损 optimize，静图有损 = 调色板量化）                                           |
+| `src/worker/similarity.ts`       | 压缩前后相似度：SSIM + PSNR（纯 JS 自实现，降采样后 8×8 窗口；仅无损外的有损路径计算；SSIM 比较核心为将来查重确认层复用） |
+| `src/worker/protocol.ts`         | 主线程 / Worker 消息协议（compress / preview / result / error）                                                           |
+| `src/ui/PreviewDialog.vue`       | 预览弹窗：前后对比、按格式渲染的参数面板、重新压缩                                                                        |
+| `src/ui/preview.ts`              | 弹窗承载：思源 `Dialog` + 渲染函数挂载（保证 reactive 字段刷新）                                                          |
+| `src/ui/SettingsPanel.vue`       | 设置面板：`SySettingPanel`（共享 lib）承载，按格式分组的全局默认参数，保存 / 恢复默认                                     |
+| `src/ui/settings.ts`             | 面板编排：每次 `openSetting()` 新建容器挂载、关闭即卸载；仅「保存」按钮落盘，压缩入口实时读取设置                         |
+| `src/utils/index.ts`             | `getDomByVueComponent(component)`，把 Vue 组件挂成 DOM                                                                    |
+| `src/types/index.d.ts`           | 本插件无自定义 `Window` 扩展（模板遗留已清理）；思源基础全局类型由 `sy-api` lib 提供                                      |
+| `src/types/vue.d.ts`             | `*.vue` 模块声明，供 `tsc` 检查                                                                                           |
+| `src/env.d.ts`                   | `*.scss` 模块声明                                                                                                         |
+| `sy-vite-component`（lib）       | 思源风格基础控件（`SyButton`~`SySettingPanel`），共享 lib：`packages/lib/sy-vite-component`                               |
+| `src/i18n/`                      | `en_US.json`、`zh_CN.json`（**下划线**命名，与 `plugin.json` 里的 `zh-CN` 键名不同）                                      |
 
 模板自带的 `src/api.ts`（思源 API 封装）已删除——需要思源 API 时引入 `sy-api` lib（`packages/lib/sy-api`）。
 

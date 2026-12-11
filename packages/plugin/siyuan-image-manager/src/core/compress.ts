@@ -21,6 +21,8 @@ export interface CompressOutcome {
     preview?: Uint8Array;
     /** 帧数（magick GIF 管线报告；>1 即动图） */
     frames?: number;
+    /** 压缩前后相似度（仅有损路径计算） */
+    similarity?: { ssim: number; psnr: number };
 }
 
 export class CompressService {
@@ -103,6 +105,7 @@ export class CompressService {
                 height: msg.height ?? 0,
                 preview: msg.preview ? new Uint8Array(msg.preview) : undefined,
                 frames: msg.frames,
+                similarity: msg.similarity,
             });
         }
     }

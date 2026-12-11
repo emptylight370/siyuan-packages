@@ -21,6 +21,20 @@ A SiYuan plugin for managing images in documents (scaffold, under development).
 | GIF    | .gif                                        | Lossy / lossless compression (animated GIF: lossless only)       |
 | TIFF   | .tif / .tiff                                | Lossless / lossy compression (lossy must be enabled in settings) |
 
+## About Similarity
+
+The "Similarity" shown in the preview dialog is the structural similarity (SSIM, displayed as a percentage) between the original and the compressed image, along with the peak signal-to-noise ratio (PSNR). Reference ranges (empirical; actual appearance depends on image content):
+
+| SSIM      | PSNR       | Interpretation                                                       |
+| --------- | ---------- | -------------------------------------------------------------------- |
+| ≥ 99%     | > 40 dB    | Visually lossless: differences are hard to spot next to the original |
+| 95% – 99% | 36 – 40 dB | High quality: slight differences when zoomed in, fine for daily use  |
+| 90% – 95% | 32 – 36 dB | Balanced zone: visual quality and compression gain both well served  |
+| 80% – 90% | 28 – 32 dB | Noticeable: banding, blurring and other artifacts become visible     |
+| < 80%     | < 28 dB    | Significant quality loss; not recommended for important images       |
+
+Notes: similarity is shown only for **lossy** compression paths (lossless compression does not alter pixels, so the metric would be meaningless); adjust quality in the preview panel and hit "Re-compress" to watch similarity change in real time.
+
 ## Development
 
 This package is part of the [siyuan-packages](https://github.com/emptylight370/siyuan-packages) monorepo. Build stack: **Vite + Vue 3**.

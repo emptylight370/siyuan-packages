@@ -63,7 +63,7 @@ async function ensureOxipng(): Promise<void> {
     await oxipngReady;
 }
 
-type JsquashFormat = Exclude<CompressibleFormat, 'gif' | 'tiff'>;
+export type JsquashFormat = Exclude<CompressibleFormat, 'gif' | 'tiff'>;
 
 export async function compressWithJsquash(
     format: JsquashFormat,
@@ -130,6 +130,20 @@ async function decodeAvifInner(ab: ArrayBuffer): Promise<ImageData> {
     const image = await decodeAvif(ab);
     if (!image) throw new Error('avif decode failed');
     return image;
+}
+
+/** 按格式解码为 ImageData（相似度计算的像素来源；png 不在 jsquash 路径）。 */
+export async function decodePixels(format: JsquashFormat, ab: ArrayBuffer): Promise<ImageData> {
+    switch (format) {
+        case 'jpeg':
+            return await decodeJpeg(ab);
+        case 'webp':
+            return await decodeWebp(ab);
+        case 'avif':
+            return await decodeAvifInner(ab);
+        default:
+            throw new Error('jsquash adapter cannot decode ' + format);
+    }
 }
 
 /** 复刻 @jsquash/avif 顶层 encode 包装的 defaultOptions 合并与 lossless 语义（仅 ST）。 */
