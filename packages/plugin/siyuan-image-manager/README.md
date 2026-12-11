@@ -10,6 +10,17 @@ A SiYuan plugin for managing images in documents (scaffold, under development).
 2. **Image organizing** — organize images by the date they were added to SiYuan.
 3. **Duplicate image detection**.
 
+## Supported Formats
+
+| Format | Extensions                                  | Features                                                         |
+| ------ | ------------------------------------------- | ---------------------------------------------------------------- |
+| JPEG   | .jpg / .jpe / .jpeg / .jfif / .pjp / .pjpeg | Lossy compression                                                |
+| PNG    | .png                                        | Lossless compression                                             |
+| WebP   | .webp                                       | Lossy / lossless compression                                     |
+| AVIF   | .avif                                       | Lossy / lossless compression                                     |
+| GIF    | .gif                                        | Lossy / lossless compression (animated GIF: lossless only)       |
+| TIFF   | .tif / .tiff                                | Lossless / lossy compression (lossy must be enabled in settings) |
+
 ## Development
 
 This package is part of the [siyuan-packages](https://github.com/emptylight370/siyuan-packages) monorepo. Build stack: **Vite + Vue 3**.
