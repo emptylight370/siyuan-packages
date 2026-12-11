@@ -1,3 +1,10 @@
+## [0.1.3](https://github.com/emptylight370/siyuan-image-manager/compare/siyuan-image-manager@0.1.2...siyuan-image-manager@0.1.3) (2026-12-11)
+
+### ✨ Features | 功能
+
+- 声明支持格式 ([e364833](https://github.com/emptylight370/siyuan-image-manager/commit/e3648339efc0e562860c79b34ec9db5ae5e63f2d))
+- 压缩后相似度对比 ([b7a3bc4](https://github.com/emptylight370/siyuan-image-manager/commit/b7a3bc46395fcc4089106c9bbb85172b967632e0))
+
 ## [0.1.2](https://github.com/emptylight370/siyuan-image-manager/compare/siyuan-image-manager@0.1.1...siyuan-image-manager@0.1.2) (2026-12-10)
 
 ### ✨ Features | 功能
