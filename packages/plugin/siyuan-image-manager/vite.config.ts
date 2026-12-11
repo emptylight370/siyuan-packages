@@ -1,5 +1,7 @@
 import vue from '@vitejs/plugin-vue';
 import fg from 'fast-glob';
+import fs from 'node:fs';
+import path from 'node:path';
 import minimist from 'minimist';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
@@ -7,13 +9,6 @@ import zipPack from 'vite-plugin-zip-pack';
 
 import { createPluginViteConfig } from '../../../scripts/vite-plugin-config.ts';
 
-// jsquash glue 内 `new URL('xxx.wasm', import.meta.url)` 是静态资产引用，
-// rolldown 的 worker 构建对它一律内联为 data URI（assetsInlineLimit 不生效），
-// 曾导致 wasm 全部打进产物（index.js 7.85MB）。本插件把引用改写为非字面量
-// （const 标识符），rolldown 不再识别为资产，保留运行时 new URL 解析——
-// 外置 worker 的 import.meta.url 是真实文件 URL，wasm 与 worker 同在
-// dist/assets/ 下，解析结果即插件目录内的 wasm 文件（由下方 viteStaticCopy
-// 从 node_modules 平铺复制，文件名与 glue 引用一致且全部唯一）。
 function wasmExternalize(): Plugin {
     return {
         name: 'sim-wasm-externalize',
@@ -29,6 +24,28 @@ function wasmExternalize(): Plugin {
                 return `new URL(${varName}, import.meta.url)`;
             });
             return `${decls.join('\n')}\n${out}`;
+        },
+    };
+}
+
+// magick-wasm 的 glue **不能进打包器**：rolldown 的转换会破坏其 universal bundle
+// 的行为（浏览器/worker 下先 LinkError 后 IM 读图 ImproperImageHeader，Node 直跑
+// 原始文件全绿——见 impl-single-image.md Bug 记录）。glue 原样复制为
+// assets/magick-glue.js，worker 运行时副作用 import 外部 URL（不经打包器）。
+// 用 **UMD（index.umd.cjs）** 而非 ESM（index.js）：UMD 的 wasm import 契约完整
+// 且经 globalThis 分支挂载（globalThis['magick-wasm']）；ESM 入口的 web 分支
+// imports 不完整（上游构建缺陷）。UMD 文件无 import/export 语句，可在 module
+// worker 中作为 ESM 副作用导入。
+function copyMagickGlue(pkgDir: string): Plugin {
+    return {
+        name: 'sim-copy-magick-glue',
+        apply: 'build',
+        generateBundle() {
+            const source = fs.readFileSync(
+                path.join(pkgDir, 'node_modules/@imagemagick/magick-wasm/dist/index.umd.cjs'),
+                'utf8',
+            );
+            this.emitFile({ type: 'asset', fileName: 'assets/magick-glue.js', source });
         },
     };
 }
@@ -62,6 +79,8 @@ export default defineConfig(async (env) => {
         },
         plugins: [
             ...(base.plugins ?? []),
+            // magick glue 原样复制（不经打包器，理由见 copyMagickGlue 注释）
+            copyMagickGlue(import.meta.dirname),
             // wasm 文件平铺复制到 dist/assets（与 glue 运行时解析路径一致）；
             // 仅 ST 变体：pkg-parallel（MT）与未使用的 @jsquash/png 不复制
             viteStaticCopy({
@@ -110,8 +129,12 @@ export default defineConfig(async (env) => {
                     },
                     {
                         // magick adapter（ensureMagick）运行时 fetch 的绝对 URL
-                        // 指向 assets/magick.wasm；x64 变体（ST 思源桌面/浏览器均为 x64）
-                        src: 'node_modules/@imagemagick/magick-wasm/dist/x64/magick.wasm',
+                        // 指向 assets/magick.wasm。必须用 **x86（memory32）变体**：
+                        // 上游 universal glue 的 web 分支只为 x86 变体提供全部
+                        // imports（123 项），x64（memory64）变体需要 161 项会在
+                        // 浏览器/worker 实例化时报 LinkError（Node 分支全量所以
+                        // 本地 Node 测试无法暴露，见 impl-single-image.md Bug 记录）
+                        src: 'node_modules/@imagemagick/magick-wasm/dist/x86/magick.wasm',
                         dest: 'assets',
                         rename: { stripBase: true },
                     },

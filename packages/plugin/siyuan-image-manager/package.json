@@ -29,6 +29,6 @@
     "vue": "catalog:"
   },
   "dependencies": {
-    "@imagemagick/magick-wasm": "^0.0.46"
+    "@imagemagick/magick-wasm": "0.0.47"
   }
 }

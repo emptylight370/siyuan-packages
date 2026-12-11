@@ -4,11 +4,11 @@
 // paid on first gif/tiff use; wasm sits next to this worker, see adapters/magick.ts).
 
 import { compressWithJsquash, decodePixels, type JsquashFormat } from './adapters/jsquash';
-import type { MagickFormat } from '@imagemagick/magick-wasm';
 import type { CompressibleFormat } from '../core/settings';
 import type { CompressParams, WorkerRequest, WorkerResponse } from './protocol';
 import { computeSimilarity, type Similarity } from './similarity';
 
+const MAGICK_GLUE_URL = new URL('magick-glue.js', self.location.href).href;
 const MAGICK_WASM_URL = new URL('magick.wasm', self.location.href).href;
 
 /** 有损路径判定（相似度仅对有损压缩有意义；PNG 恒无损不列出）。 */
@@ -33,10 +33,8 @@ function isLossyActive(format: CompressibleFormat, params: CompressParams): bool
 async function decodeImageData(format: CompressibleFormat, bytes: Uint8Array): Promise<ImageData> {
     if (format === 'gif' || format === 'tiff') {
         const m = await import('./adapters/magick');
-        await m.ensureMagick(MAGICK_WASM_URL);
-        // 字面量即 MagickFormat 联合类型的成员（type-only 导入，glue 仍按需加载）
-        const fmt: MagickFormat = format === 'gif' ? 'GIF' : 'TIFF';
-        return m.decodeToImageData(bytes, fmt);
+        await m.ensureMagick(MAGICK_GLUE_URL, MAGICK_WASM_URL);
+        return m.decodeToImageData(format, bytes);
     }
     return await decodePixels(format as JsquashFormat, bytes.buffer as ArrayBuffer);
 }
@@ -64,7 +62,7 @@ async function dispatch(msg: WorkerRequest): Promise<WorkerResponse> {
         const out =
             format === 'gif' || format === 'tiff'
                 ? await import('./adapters/magick').then(async (m) => {
-                      await m.ensureMagick(MAGICK_WASM_URL);
+                      await m.ensureMagick(MAGICK_GLUE_URL, MAGICK_WASM_URL);
                       return await m.compressWithMagick(format, bytes, msg.params);
                   })
                 : await compressWithJsquash(format, bytes, msg.params);
@@ -82,7 +80,7 @@ async function dispatch(msg: WorkerRequest): Promise<WorkerResponse> {
     }
     if (msg.type === 'preview') {
         const m = await import('./adapters/magick');
-        await m.ensureMagick(MAGICK_WASM_URL);
+        await m.ensureMagick(MAGICK_GLUE_URL, MAGICK_WASM_URL);
         const data = await m.tiffPreviewPng(new Uint8Array(msg.bytes));
         return { type: 'preview', id: msg.id, data: data.buffer as ArrayBuffer };
     }

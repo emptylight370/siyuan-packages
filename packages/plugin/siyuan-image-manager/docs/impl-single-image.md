@@ -127,7 +127,7 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 
 ## GIF/TIFF 接入（2026-12-08）
 
-阶段二 magick 适配器接入完成（`@imagemagick/magick-wasm@0.0.46`）。
+阶段二 magick 适配器接入完成（`@imagemagick/magick-wasm`，0.0.47 起用，见下方 Bug 记录）。
 
 **magick API 核对结论**（按包内 node_modules `index.d.ts` 实测，修正一轮早先的错误结论）：
 
@@ -157,6 +157,27 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 - 帧数经 `AdapterOutput.frames` → worker result 消息 → `CompressOutcome.frames` 一路回传，`PreviewData.animated` 驱动参数面板：动图隐藏无损开关与量化滑条，显示固定无损提示（新 i18n 键 `paramGifAnimated`）
 - 动图预览：blob URL 在 `<img>` 中直接播放动画，无需 TIFF 式位图
 - 待使用中验证：动图 optimize 后播放正常、写回格式不变（并入上方验证清单）
+
+## Bug 记录：GIF 压缩 LinkError / ImproperImageHeader（2026-12-11 定位修复）
+
+部署实测 GIF 报 `LinkError: WebAssembly.instantiate(): Import #123 "a" "pb": function import requires a callable`（升级 0.0.47 后变为 #124 "qb"）。定位过程多层反转，最终根因有二：
+
+**根因 1：多轮调试期间依赖状态漂移**。`package.json`（0.0.47）与 `node_modules`（实际 0.0.45）错位——多轮 `pnpm add` 来回切换后部分操作未同步成功，导致每次 build 的 wasm/glue 组合不可预测。教训：**build 前必须校验 `node_modules` 实际版本与 package.json 一致**。
+
+**根因 2（上游构建缺陷，已绕过）**：magick-wasm 0.0.45–0.0.47 的 universal glue 在 **web/worker 分支**的 wasm import 契约不完整——伪浏览器实证：web 分支只提供 123/124 个导入，x64（memory64）变体需要 159/161 个 → 实例化 LinkError；**x86（memory32）变体恰好 123/124 个 → 完全匹配**。Node 分支提供全量 imports，因此 **Node 测试无法暴露此问题**。包 exports 的默认子路径 `./magick.wasm` 即指向 x86（官方语义：web 用 x86）。
+
+**复测新错误（已修复）**：`ImagesAreNotTheSameSize @ error/layer.c/OptimizeLayerFrames`——wasm 实例化与 GIF 读取已成功（前两层修复生效），错误推进到 `optimize()`：动画 GIF 常见**逐帧局部尺寸**（每帧只是变化区域的小块），`-layers optimize` 要求帧序列同画布。修复：`images.optimize()` 前先 `images.coalesce()`（IM 惯例 `-coalesce -layers optimize`，对单帧/已同画布序列无害）。
+
+**复测新错误 2（已修复）**：`TypeError: Failed to execute 'postMessage' ... ArrayBuffer at index 0 is not detachable`——GIF 量化/优化已成功，错误推进到产物回传：magick `write` 回调返回的 Uint8Array 是 **wasm 堆内存的视图**，其 buffer 不可 transfer（jsquash 编码器返回独立 ArrayBuffer，四老格式不受影响）。修复：magick 适配器所有输出（product/preview/位图）统一拷贝为自持 ArrayBuffer（`new Uint8Array(data)`）。
+
+**修复方案（全部落地）**：
+
+1. 依赖锁定 0.0.47（上游最新），`node_modules` 实际版本强制同步
+2. 部署 wasm 变体 x64 → **x86**（`vite.config.ts` viteStaticCopy 条目）
+3. **magick glue 不经打包器**：伪浏览器 harness 实证 rolldown 打包后的 glue 在实例化成功后 IM 读图仍报 `ImproperImageHeader`（glue 原样直跑全绿）——glue（改用 **UMD 构建** `index.umd.cjs`，其 import 契约完整且经 `globalThis['magick-wasm']` 挂载）由包内 vite 插件 `copyMagickGlue` 原样复制为 `assets/magick-glue.js`，worker 运行时副作用 `import()` 外部 URL 并从 globalThis 取模块对象；adapter 的 magick chunk 因此缩至 ~2KB（仅调用层）
+4. 伪浏览器 harness（Node + window/fetch/WebAssembly 拦截 shim）支撑了以上全部实证——但 Node 伪环境对 IM 内部行为的模拟有限，最终以真实浏览器为准
+
+**待复测**：部署后 GIF 压缩（x86 变体行为与 x64 可能有差异，量化效果需观察）。
 
 ## 设置面板（2026-12-10 落地）
 

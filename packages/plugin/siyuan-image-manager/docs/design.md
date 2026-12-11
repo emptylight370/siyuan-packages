@@ -152,6 +152,6 @@
 6. **JXL（JPEG XL）接入 spike**（2026-12-11 新增 TODO，背景见 §3.2 矩阵与 [siyuan#22020](https://github.com/siyuan-note/siyuan/issues/22020)）：
    - 思源 3.9.1 起 `.jxl` 前端原生渲染（Electron 45 / Chromium 155+），**无内核转码兜底**——产物损坏即无法显示，回读校验为硬要求
    - **候选路径 A**：`@jsquash/jxl` v1.3.0（npm 已存在，Squoosh 同源，decode/encode 契约与现有 jsquash 家族一致）——需核对 encode options 字段名（确认项 G 流程）、ST/MT 构建形态（参照 avif/oxipng 直连 ST 子路径先例）、wasm 体积
-   - **候选路径 B**：magick-wasm 0.0.46 枚举含 `MagickFormat.Jxl`，但 JXL coder 依赖构建时编入 libjxl delegate，**能否解码/编码需 Node 脚本实测**
+   - **候选路径 B**：magick-wasm（当前 0.0.47）枚举含 `MagickFormat.Jxl`，但 JXL coder 依赖构建时编入 libjxl delegate，**能否解码/编码需 Node 脚本实测**
    - **检测难点**：动画 JXL 无单 chunk 标记（不同于 APNG `acTL` / WebP `ANIM`），帧在码流内——首版建议保守处理（静图处理或动画跳过策略待 spike 定）
    - 其余改动面：`format.ts` 嗅探（裸码流 `FF 0A` 特征弱需扩展名兜底；容器签名 `00 00 00 0C 4A 58 4C 46 ...`）、`JxlParams`、worker 分派、UI 参数组、`viteStaticCopy` wasm 条目、README 支持格式表
