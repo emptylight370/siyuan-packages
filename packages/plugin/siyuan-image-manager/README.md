@@ -1,6 +1,7 @@
 # SiYuan Image Manager
 
 [简体中文](./README.zh-CN.md)
+| **English**
 
 A SiYuan plugin for managing images in documents (scaffold, under development).
 
@@ -9,6 +10,7 @@ A SiYuan plugin for managing images in documents (scaffold, under development).
 1. **Image compression** — per-format lossless / lossy optimization (JPEG / PNG / WebP / AVIF / GIF / TIFF), with result preview before write-back. See [docs/design.md](./docs/design.md) for the design.
 2. **Image organizing** — organize images by the date they were added to SiYuan.
 3. **Duplicate image detection**.
+4. **Transcode compression (planned)** — re-encode photographic PNGs as JPEG / WebP for major size savings; depends on image-reference rewriting (shared with image organizing), planned for the image-management phase.
 
 ## Supported Formats
 
