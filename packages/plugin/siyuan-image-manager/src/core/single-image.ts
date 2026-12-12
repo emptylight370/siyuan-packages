@@ -200,7 +200,9 @@ async function recompress(
         const next = await ctx.compressService.compress(format, originalBytes, params);
         const check = validateOutput(next.product, { format, width: next.width, height: next.height }, originalSize);
         if (!check.ok) {
-            const msg = check.reason === 'no-gain' ? ctx.i18n.noGain : `${ctx.i18n.compressFailed}: ${check.reason}`;
+            // no-gain 用独立文案：用户明确发起了重新压缩，「未进行压缩」的说法与事实不符
+            const msg =
+                check.reason === 'no-gain' ? ctx.i18n.recompressNoGain : `${ctx.i18n.compressFailed}: ${check.reason}`;
             showMessage(msg, 6000, 'info');
             return null;
         }

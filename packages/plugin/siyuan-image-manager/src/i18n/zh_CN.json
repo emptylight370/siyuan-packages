@@ -54,6 +54,7 @@
   "layoutHorizontal": "左右对比",
   "compressDone": "图片压缩完成",
   "noGain": "图片已接近最优压缩，本次未进行压缩",
+  "recompressNoGain": "重新压缩的结果未优于当前产物，已保留原压缩结果",
   "compressFailed": "压缩失败",
   "writeFailed": "写回失败",
   "readFailed": "无法读取图片文件（可能位于加密笔记本，或文件已被移动）",

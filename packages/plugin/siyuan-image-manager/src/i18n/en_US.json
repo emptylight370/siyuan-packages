@@ -54,6 +54,7 @@
   "layoutHorizontal": "Side by side",
   "compressDone": "Image compressed",
   "noGain": "The image is already near optimal compression; nothing was compressed this time.",
+  "recompressNoGain": "Re-compressed result was not better than the current one; the previous result was kept",
   "compressFailed": "Compression failed",
   "writeFailed": "Write-back failed",
   "readFailed": "Cannot read the image file (it may be in an encrypted notebook, or has been moved)",
