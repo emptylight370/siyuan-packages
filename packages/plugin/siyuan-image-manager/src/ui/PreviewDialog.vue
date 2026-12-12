@@ -17,11 +17,11 @@
       </div>
       <div class="sim-preview__images" :class="`is-${layout}`">
         <figure>
-          <img :src="originalUrl" alt="original" />
+          <img :src="originalUrl" alt="original" @click="onViewImage(0)" />
           <figcaption>{{ strings.before }}</figcaption>
         </figure>
         <figure>
-          <img :src="productUrl" alt="compressed" />
+          <img :src="productUrl" alt="compressed" @click="onViewImage(1)" />
           <figcaption>{{ strings.after }}</figcaption>
         </figure>
       </div>
@@ -249,6 +249,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { CustomNumberSlider } from 'sy-vite-component';
+import { openImageViewer } from './image-viewer';
 import { formatBytes } from './preview';
 
 // 注意：props 类型内联声明。defineProps<T>() 引用跨文件导入的接口时，
@@ -344,6 +345,11 @@ const FORMAT_NAMES: Record<string, string> = {
 };
 const formatName = computed(() => FORMAT_NAMES[props.format] ?? props.format.toUpperCase());
 
+// 点击预览图放大查看：复用内核 viewerjs，前后两张图可在查看器内切换对比
+const onViewImage = (index: number) => {
+  void openImageViewer([props.originalUrl, props.productUrl], index);
+};
+
 const originalSizeLabel = computed(() => formatBytes(props.originalSize));
 const productSizeLabel = computed(() => formatBytes(props.productSize));
 // 相似度展示：SSIM 百分比 + PSNR（像素级一致时 PSNR 记 ∞）
@@ -364,6 +370,10 @@ const onCancel = () => emit('cancel');
 const onRecompressClick = () => emit('recompress');
 </script>
 <style lang="scss" scoped>
+.sim-preview__images img {
+  cursor: zoom-in;
+}
+
 .sim-preview {
   display: flex;
   flex-direction: column;

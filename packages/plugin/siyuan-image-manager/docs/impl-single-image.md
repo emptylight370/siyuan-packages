@@ -179,6 +179,25 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 
 **待复测**：部署后 GIF 压缩（x86 变体行为与 x64 可能有差异，量化效果需观察）。
 
+## 预览图放大查看（2026-12-12，复用内核 viewerjs）
+
+预览弹窗点击「压缩前/后」任一图 → 内核 viewerjs 全屏查看器（缩放/旋转/移动/键盘导航，两张图可左右切换对比压缩损失）。
+
+**内核事实核对**（分析手记归档于包根 `answer.md`）：
+
+- 内置查看器就是 **viewerjs 1.14.0**：脚本懒加载 `/stage/protyle/js/viewerjs/viewer.js`（内核 `addScript` 按 id `protyleViewerScript` 缓存），**样式已编译进宿主全局样式**（base.scss / mobile.scss）——插件复用零 CSS 工作
+- viewerjs 是 UMD：脚本加载后挂 `window.Viewer`；内核把自身实例存 `window.siyuan.viewer`，但绑定其隐藏容器，**不可直接复用**——插件构造自己的隐藏 `<ul>` 容器后 `new Viewer(ul, options).show()`
+- 编辑器内触发是 **dblclick**（`protyle/wysiwyg/index.ts` → `previewDocImage`，先拉 `/api/asset/getDocPreviewImages` 全文档图片做画廊）；插件**只做单击自己的预览图**，不碰编辑器（避免与内核双击行为冲突）；文档级画廊不做
+- 层级：`ready` 回调抬高 `window.siyuan.zIndex`（内置 image.ts 同款）并赋给查看器容器，防被思源 Dialog 压住
+- 移动端：`className: 'viewer-container--mobile'` + `navigation: false`（image.ts 同款）
+- 清理：`hidden` 回调 `viewer.destroy()` + 移除容器，无实例残留
+- **版本号 query 无版本语义**：`?v=1.14.0` 只是缓存指纹（静态伺服忽略 query，内核升级 vendor 文件后参数依旧无害）——硬编码与内置一致纯为共享 HTTP 缓存（内置加载过则插件零下载）；不带参数也可行。硬性要求：走内核本地路径 `/stage/...`，不引外部 CDN
+- **Electron UMD 兜底**：桌面主窗口 `nodeIntegration: true, contextIsolation: false`，UMD 的 CommonJS 检测可能把构造器挂 `module.exports` 而非 `window`——构造器获取同时兜底两处（`window.Viewer ?? window.module?.exports?.Viewer`），构造器已存在时跳过脚本注入
+
+**实现**：`src/ui/image-viewer.ts`（`openImageViewer(srcList, initialIndex)`：脚本 promise 缓存懒加载 → 隐藏 ul 容器 → Viewer 实例；移动端判定用 `getFrontend`）；`PreviewDialog.vue` 两张预览图 `@click` 接入（光标 zoom-in）。零新 npm 依赖。
+
+**待使用中验证**：`/stage/` 脚本路径在桌面与浏览器端可达、查看器层级在思源 Dialog 之上、blob URL 渲染正常。
+
 ## 设置面板（2026-12-10 落地）
 
 思源 `Setting` 类方案核对后改为共享 lib `SySettingPanel`（siyuan-ignoreeditor 先例，决策与核对结论见 design.md §4/§6）。实现：`ui/settings.ts`（编排：每次 openSetting 新建容器挂载、关闭即卸载、仅「保存」落盘）+ `ui/SettingsPanel.vue`（6 格式参数分组，TIFF 仅「允许有损压缩」门控开关，恢复默认值）。配套：`DEFAULT_PARAMS.gif.lossless = true`（静图默认无损）、压缩入口实时 `loadSettings`（配置文件 `config.json` 首次保存前不存在，读取失败回退默认）、存储槽名 `SETTINGS_STORAGE_KEY = 'config.json'`、菜单图标（iconImage / iconContract）、只读编辑器（`protyle.disabled`）不加菜单入口。

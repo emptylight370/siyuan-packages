@@ -50,6 +50,7 @@
 | `src/ui/preview.ts`              | 弹窗承载：思源 `Dialog` + 渲染函数挂载（保证 reactive 字段刷新）                                                                    |
 | `src/ui/SettingsPanel.vue`       | 设置面板：`SySettingPanel`（共享 lib）承载，按格式分组的全局默认参数，保存 / 恢复默认                                               |
 | `src/ui/settings.ts`             | 面板编排：每次 `openSetting()` 新建容器挂载、关闭即卸载；仅「保存」按钮落盘，压缩入口实时读取设置                                   |
+| `src/ui/image-viewer.ts`         | 图片放大查看：懒加载内核伺服的 viewerjs 脚本（复用内核查看器，零 npm 依赖），预览弹窗点击图片接入                                   |
 | `src/utils/index.ts`             | `getDomByVueComponent(component)`，把 Vue 组件挂成 DOM                                                                              |
 | `src/types/index.d.ts`           | 本插件无自定义 `Window` 扩展（模板遗留已清理）；思源基础全局类型由 `sy-api` lib 提供                                                |
 | `src/types/vue.d.ts`             | `*.vue` 模块声明，供 `tsc` 检查                                                                                                     |
