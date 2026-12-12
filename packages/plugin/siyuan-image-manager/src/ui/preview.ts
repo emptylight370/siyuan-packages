@@ -53,6 +53,7 @@ export interface PreviewStrings {
     avifQualityTip: string;
     gifAnimated: string;
     similarity: string;
+    noGain: string;
 }
 
 export type PreviewData = {
@@ -72,6 +73,8 @@ export type PreviewData = {
     params: Record<string, unknown>;
     /** 重新压缩进行中（按钮禁用态） */
     compressing: boolean;
+    /** 当前产物无收益（no-gain）：「应用」按钮禁用 */
+    applyDisabled: boolean;
     strings: PreviewStrings;
     // 事件处理由 showPreviewDialog 注入，调用方无需填写
     onConfirm?: () => boolean | void;

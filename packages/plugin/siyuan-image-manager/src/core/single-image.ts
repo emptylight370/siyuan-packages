@@ -101,6 +101,9 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
         format,
         animated: (current.frames ?? 1) > 1,
         similarity: current.similarity,
+        // no-gain（含负收益，如已优化过的动图）：禁用「应用」，调整参数后
+        // 「重新压缩」拿到有收益的产物才会恢复
+        applyDisabled: !hasGain,
         params: reactive(structuredClone(paramsFor(settings, format))) as unknown as Record<string, unknown>,
         compressing: false,
         strings: {
@@ -134,6 +137,7 @@ export async function compressSingleImage(ctx: SingleImageContext, src: string, 
             gifQuality: i18n.paramGifQuality,
             gifAnimated: i18n.paramGifAnimated,
             similarity: i18n.previewSimilarity,
+            noGain: i18n.noGain,
             tiffLossless: i18n.paramTiffLossless,
             tiffQuality: i18n.paramTiffQuality,
             qualityTip: i18n.paramQualityTip,
@@ -214,6 +218,7 @@ async function recompress(
         pv.height = next.height;
         pv.animated = (next.frames ?? 1) > 1;
         pv.similarity = next.similarity;
+        pv.applyDisabled = false;
         showMessage(`${ctx.i18n.previewNewSize}: ${formatBytes(next.product.length)}`, 4000, 'info');
         return next;
     } catch (err) {

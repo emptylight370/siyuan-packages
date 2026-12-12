@@ -244,7 +244,13 @@
       </div>
       <div class="sim-preview__actions">
         <button class="b3-button b3-button--outline" @click="onCancel">{{ strings.cancel }}</button>
-        <button class="b3-button" @click="onConfirm">{{ strings.confirm }}</button>
+        <button
+          class="b3-button"
+          :disabled="applyDisabled"
+          :title="applyDisabled ? strings.noGain : undefined"
+          @click="onConfirm">
+          {{ strings.confirm }}
+        </button>
       </div>
     </div>
   </div>
@@ -266,6 +272,8 @@ const props = defineProps<{
   format: string;
   animated: boolean;
   similarity?: { ssim: number; psnr: number };
+  /** 当前产物无收益（no-gain）：禁用「应用」 */
+  applyDisabled: boolean;
   params: Record<string, unknown>;
   compressing: boolean;
   strings: {
@@ -312,6 +320,7 @@ const props = defineProps<{
     avifQualityTip: string;
     gifAnimated: string;
     similarity: string;
+    noGain: string;
   };
 }>();
 
