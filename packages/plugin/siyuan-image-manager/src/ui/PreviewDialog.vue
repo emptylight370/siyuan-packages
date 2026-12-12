@@ -70,8 +70,7 @@
                 @click.stop.prevent
                 ><svg><use xlink:href="#iconHelp"></use></svg
               ></span>
-              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
-              <span class="sim-preview__value">{{ params.quality }}</span>
+              <CustomNumberSlider v-model="params.quality" :min="1" :max="100" />
             </label>
             <label class="sim-preview__check">
               <input v-model="params.progressive" class="b3-switch" type="checkbox" />
@@ -108,8 +107,7 @@
                 @click.stop.prevent
                 ><svg><use xlink:href="#iconHelp"></use></svg
               ></span>
-              <input v-model.number="params.level" class="b3-slider" type="range" min="1" max="6" />
-              <span class="sim-preview__value">{{ params.level }}</span>
+              <CustomNumberSlider v-model="params.level" :min="1" :max="6" />
             </label>
           </template>
           <template v-else-if="format === 'webp'">
@@ -125,8 +123,7 @@
             </label>
             <label v-if="!params.lossless"
               >{{ strings.quality }}
-              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
-              <span class="sim-preview__value">{{ params.quality }}</span>
+              <CustomNumberSlider v-model="params.quality" :min="1" :max="100" />
             </label>
             <label
               >{{ strings.method }}
@@ -136,8 +133,7 @@
                 @click.stop.prevent
                 ><svg><use xlink:href="#iconHelp"></use></svg
               ></span>
-              <input v-model.number="params.method" class="b3-slider" type="range" min="0" max="6" />
-              <span class="sim-preview__value">{{ params.method }}</span>
+              <CustomNumberSlider v-model="params.method" :min="0" :max="6" />
             </label>
           </template>
           <template v-else-if="format === 'gif'">
@@ -150,8 +146,7 @@
               </label>
               <label v-if="!params.lossless"
                 >{{ strings.gifQuality }}
-                <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
-                <span class="sim-preview__value">{{ params.quality }}</span>
+                <CustomNumberSlider v-model="params.quality" :min="1" :max="100" />
               </label>
             </template>
           </template>
@@ -164,8 +159,7 @@
               </label>
               <label v-if="!params.lossless"
                 >{{ strings.tiffQuality }}
-                <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
-                <span class="sim-preview__value">{{ params.quality }}</span>
+                <CustomNumberSlider v-model="params.quality" :min="1" :max="100" />
               </label>
             </template>
           </template>
@@ -182,8 +176,7 @@
                 @click.stop.prevent
                 ><svg><use xlink:href="#iconHelp"></use></svg
               ></span>
-              <input v-model.number="params.quality" class="b3-slider" type="range" min="1" max="100" />
-              <span class="sim-preview__value">{{ params.quality }}</span>
+              <CustomNumberSlider v-model="params.quality" :min="1" :max="100" />
             </label>
           </template>
           <details v-if="format === 'jpeg' || format === 'webp'" class="sim-preview__params-adv" @toggle="onAdvToggle">
@@ -208,8 +201,7 @@
                     @click.stop.prevent
                     ><svg><use xlink:href="#iconHelp"></use></svg
                   ></span>
-                  <input v-model.number="params.trellisLoops" class="b3-slider" type="range" min="1" max="5" />
-                  <span class="sim-preview__value">{{ params.trellisLoops }}</span>
+                  <CustomNumberSlider v-model="params.trellisLoops" :min="1" :max="5" />
                 </label>
               </template>
               <template v-else-if="format === 'webp'">
@@ -231,8 +223,7 @@
                     @click.stop.prevent
                     ><svg><use xlink:href="#iconHelp"></use></svg
                   ></span>
-                  <input v-model.number="params.nearLossless" class="b3-slider" type="range" min="0" max="100" />
-                  <span class="sim-preview__value">{{ params.nearLossless }}</span>
+                  <CustomNumberSlider v-model="params.nearLossless" :min="0" :max="100" />
                 </label>
               </template>
             </div>
@@ -257,6 +248,7 @@
 </template>
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { CustomNumberSlider } from 'sy-vite-component';
 import { formatBytes } from './preview';
 
 // 注意：props 类型内联声明。defineProps<T>() 引用跨文件导入的接口时，

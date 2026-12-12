@@ -30,8 +30,7 @@
                     ><svg><use xlink:href="#iconHelp"></use></svg
                   ></span>
                 </span>
-                <input v-model.number="params.jpeg.quality" class="b3-slider" type="range" min="1" max="100" />
-                <span class="sim-settings__value">{{ params.jpeg.quality }}</span>
+                <CustomNumberSlider v-model="params.jpeg.quality" :min="1" :max="100" />
               </label>
               <label class="sim-settings__row">
                 <span class="sim-settings__name"
@@ -88,8 +87,7 @@
                       ><svg><use xlink:href="#iconHelp"></use></svg
                     ></span>
                   </span>
-                  <input v-model.number="params.jpeg.trellisLoops" class="b3-slider" type="range" min="1" max="5" />
-                  <span class="sim-settings__value">{{ params.jpeg.trellisLoops }}</span>
+                  <CustomNumberSlider v-model="params.jpeg.trellisLoops" :min="1" :max="5" />
                 </label>
               </div>
             </details>
@@ -109,8 +107,7 @@
                     ><svg><use xlink:href="#iconHelp"></use></svg
                   ></span>
                 </span>
-                <input v-model.number="params.png.level" class="b3-slider" type="range" min="1" max="6" />
-                <span class="sim-settings__value">{{ params.png.level }}</span>
+                <CustomNumberSlider v-model="params.png.level" :min="1" :max="6" />
               </label>
             </div>
           </section>
@@ -133,8 +130,7 @@
               </label>
               <label v-if="!params.webp.lossless" class="sim-settings__row">
                 <span class="sim-settings__name">{{ strings.quality }}</span>
-                <input v-model.number="params.webp.quality" class="b3-slider" type="range" min="1" max="100" />
-                <span class="sim-settings__value">{{ params.webp.quality }}</span>
+                <CustomNumberSlider v-model="params.webp.quality" :min="1" :max="100" />
               </label>
               <label class="sim-settings__row">
                 <span class="sim-settings__name"
@@ -146,8 +142,7 @@
                     ><svg><use xlink:href="#iconHelp"></use></svg
                   ></span>
                 </span>
-                <input v-model.number="params.webp.method" class="b3-slider" type="range" min="0" max="6" />
-                <span class="sim-settings__value">{{ params.webp.method }}</span>
+                <CustomNumberSlider v-model="params.webp.method" :min="0" :max="6" />
               </label>
               <label class="sim-settings__row">
                 <span class="sim-settings__name"
@@ -172,8 +167,7 @@
                     ><svg><use xlink:href="#iconHelp"></use></svg
                   ></span>
                 </span>
-                <input v-model.number="params.webp.nearLossless" class="b3-slider" type="range" min="0" max="100" />
-                <span class="sim-settings__value">{{ params.webp.nearLossless }}</span>
+                <CustomNumberSlider v-model="params.webp.nearLossless" :min="0" :max="100" />
               </label>
             </div>
           </section>
@@ -196,8 +190,7 @@
                     ><svg><use xlink:href="#iconHelp"></use></svg
                   ></span>
                 </span>
-                <input v-model.number="params.avif.quality" class="b3-slider" type="range" min="1" max="100" />
-                <span class="sim-settings__value">{{ params.avif.quality }}</span>
+                <CustomNumberSlider v-model="params.avif.quality" :min="1" :max="100" />
               </label>
             </div>
           </section>
@@ -213,8 +206,7 @@
               </label>
               <label v-if="!params.gif.lossless" class="sim-settings__row">
                 <span class="sim-settings__name">{{ strings.gifQuality }}</span>
-                <input v-model.number="params.gif.quality" class="b3-slider" type="range" min="1" max="100" />
-                <span class="sim-settings__value">{{ params.gif.quality }}</span>
+                <CustomNumberSlider v-model="params.gif.quality" :min="1" :max="100" />
               </label>
             </div>
           </section>
@@ -242,7 +234,7 @@
 </template>
 
 <script setup lang="ts">
-import { SyButton, SySettingPanel } from 'sy-vite-component';
+import { CustomNumberSlider, SyButton, SySettingPanel } from 'sy-vite-component';
 import { DEFAULT_PARAMS, type FormatParams } from '../core/settings';
 import type { SettingsStrings } from './settings';
 
@@ -276,6 +268,9 @@ const restoreDefaults = () => {
 
 <style lang="scss" scoped>
 .sim-settings {
+  // 滑条宽度覆盖（组件默认 140px，设置面板行更宽）
+  --cns-slider-width: 160px;
+
   &__scroll {
     overflow-y: auto;
     padding-right: 4px;
