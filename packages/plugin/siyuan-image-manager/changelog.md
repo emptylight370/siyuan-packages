@@ -1,3 +1,19 @@
+## [0.2.0](https://github.com/emptylight370/siyuan-image-manager/compare/siyuan-image-manager@0.1.4...siyuan-image-manager@0.2.0) (2026-12-12)
+
+### ✨ Features | 功能
+
+- 压缩不能写入时禁用应用按钮 ([4fe38d5](https://github.com/emptylight370/siyuan-image-manager/commit/4fe38d5afa51a16f844a327cd28825fe1eec0560))
+- 创建滑条组件，含数值显示与精细调整 ([ef2eb2f](https://github.com/emptylight370/siyuan-image-manager/commit/ef2eb2f00e654081c03ef4314f942be91a8f5b87))
+- 压缩时点击预览图片 ([b2af368](https://github.com/emptylight370/siyuan-image-manager/commit/b2af3683e55bd5b9ae026174edf6ea78d5cbb390))
+
+### 📄 Documentation | 文档
+
+- 转格式压缩 ([44aed72](https://github.com/emptylight370/siyuan-image-manager/commit/44aed72c62db48d9d67fc5a2685f07d6003a4d52))
+
+### ⚡ Performance | 性能优化
+
+- 重新压缩优化提示文案 ([29ab24f](https://github.com/emptylight370/siyuan-image-manager/commit/29ab24fd3bf45c980bd17f4af6500f1e4f17cc62))
+
 ## [0.1.4](https://github.com/emptylight370/siyuan-image-manager/compare/siyuan-image-manager@0.1.3...siyuan-image-manager@0.1.4) (2026-12-12)
 
 ### 🐛 Bug Fixes | 问题修复
