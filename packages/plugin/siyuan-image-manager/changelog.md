@@ -1,3 +1,9 @@
+## [0.1.4](https://github.com/emptylight370/siyuan-image-manager/compare/siyuan-image-manager@0.1.3...siyuan-image-manager@0.1.4) (2026-12-12)
+
+### 🐛 Bug Fixes | 问题修复
+
+- gif压缩失败 ([681cbfb](https://github.com/emptylight370/siyuan-image-manager/commit/681cbfb5455e0147c520c432e99c092b915e09bf))
+
 ## [0.1.3](https://github.com/emptylight370/siyuan-image-manager/compare/siyuan-image-manager@0.1.2...siyuan-image-manager@0.1.3) (2026-12-11)
 
 ### ✨ Features | 功能
