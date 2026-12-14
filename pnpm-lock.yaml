@@ -45,8 +45,8 @@ importers:
         specifier: ^1.2.5
         version: 1.2.5
       '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
+        specifier: ^26.6.12
+        version: 26.6.12
       oxlint:
         specifier: ^1.97.0
         version: 1.97.0
@@ -73,7 +73,7 @@ importers:
     devDependencies:
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
-        version: 6.0.11(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))(vue@3.5.45(typescript@7.0.2))
+        version: 6.0.11(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))(vue@3.5.45(typescript@7.0.2))
       fast-glob:
         specifier: 'catalog:'
         version: 3.3.3
@@ -97,13 +97,13 @@ importers:
         version: link:../../lib/sy-vite-component
       vite:
         specifier: 'catalog:'
-        version: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+        version: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
       vite-plugin-static-copy:
         specifier: 'catalog:'
-        version: 4.1.1(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 4.1.1(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vite-plugin-zip-pack:
         specifier: 'catalog:'
-        version: 1.2.4(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 1.2.4(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@7.0.2)
@@ -119,7 +119,7 @@ importers:
         version: 7.8.0
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
-        version: 6.0.11(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))(vue@3.5.45(typescript@7.0.2))
+        version: 6.0.11(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))(vue@3.5.45(typescript@7.0.2))
       fast-glob:
         specifier: 'catalog:'
         version: 3.3.3
@@ -143,13 +143,13 @@ importers:
         version: link:../../lib/sy-vite-component
       vite:
         specifier: 'catalog:'
-        version: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+        version: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
       vite-plugin-static-copy:
         specifier: 'catalog:'
-        version: 4.1.1(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 4.1.1(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vite-plugin-zip-pack:
         specifier: 'catalog:'
-        version: 1.2.4(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 1.2.4(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@7.0.2)
@@ -177,7 +177,7 @@ importers:
         version: 1.5.0
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
-        version: 6.0.11(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))(vue@3.5.45(typescript@7.0.2))
+        version: 6.0.11(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))(vue@3.5.45(typescript@7.0.2))
       fast-glob:
         specifier: 'catalog:'
         version: 3.3.3
@@ -201,13 +201,13 @@ importers:
         version: link:../../lib/sy-vite-component
       vite:
         specifier: 'catalog:'
-        version: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+        version: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
       vite-plugin-static-copy:
         specifier: 'catalog:'
-        version: 4.1.1(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 4.1.1(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vite-plugin-zip-pack:
         specifier: 'catalog:'
-        version: 1.2.4(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 1.2.4(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@7.0.2)
@@ -231,13 +231,13 @@ importers:
         version: 1.3.0
       vite:
         specifier: 'catalog:'
-        version: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+        version: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
       vite-plugin-static-copy:
         specifier: 'catalog:'
-        version: 4.1.1(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 4.1.1(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vite-plugin-zip-pack:
         specifier: 'catalog:'
-        version: 1.2.4(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 1.2.4(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
 
   packages/plugin/siyuan-ttf-Noto_Sans:
     devDependencies:
@@ -258,13 +258,13 @@ importers:
         version: 1.3.0
       vite:
         specifier: 'catalog:'
-        version: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+        version: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
       vite-plugin-static-copy:
         specifier: 'catalog:'
-        version: 4.1.1(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 4.1.1(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vite-plugin-zip-pack:
         specifier: 'catalog:'
-        version: 1.2.4(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 1.2.4(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
 
   packages/plugin/sy-format-helper:
     devDependencies:
@@ -285,13 +285,13 @@ importers:
         version: 1.3.0
       vite:
         specifier: 'catalog:'
-        version: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+        version: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
       vite-plugin-static-copy:
         specifier: 'catalog:'
-        version: 4.1.1(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 4.1.1(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
       vite-plugin-zip-pack:
         specifier: 'catalog:'
-        version: 1.2.4(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))
+        version: 1.2.4(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))
 
 packages:
 
@@ -690,8 +690,8 @@ packages:
   '@types/minimist@1.2.5':
     resolution: {integrity: sha512-hov8bUuiLiyFPGyFPE1lwWhmzYbirOXQNNo40+y3zow8aFVTeyn3VWL0VFFfdNddA8S4Vf0Tc062rzyNr7Paag==}
 
-  '@types/node@26.6.11':
-    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/semver@7.8.0':
     resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
@@ -1532,7 +1532,7 @@ snapshots:
 
   '@types/minimist@1.2.5': {}
 
-  '@types/node@26.6.11':
+  '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
 
@@ -1598,10 +1598,10 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitejs/plugin-vue@6.0.11(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2))(vue@3.5.45(typescript@7.0.2))':
+  '@vitejs/plugin-vue@6.0.11(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2))(vue@3.5.45(typescript@7.0.2))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
-      vite: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+      vite: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
       vue: 3.5.45(typescript@7.0.2)
 
   '@vue/compiler-core@3.5.45':
@@ -2010,20 +2010,20 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  vite-plugin-static-copy@4.1.1(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2)):
+  vite-plugin-static-copy@4.1.1(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2)):
     dependencies:
       chokidar: 3.6.0
       p-map: 7.1.1
       picocolors: 1.1.1
       tinyglobby: 0.2.17
-      vite: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+      vite: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
 
-  vite-plugin-zip-pack@1.2.4(vite@8.3.8(@types/node@26.6.11)(sass@1.108.2)):
+  vite-plugin-zip-pack@1.2.4(vite@8.3.8(@types/node@26.6.12)(sass@1.108.2)):
     dependencies:
       jszip: 3.10.2
-      vite: 8.3.8(@types/node@26.6.11)(sass@1.108.2)
+      vite: 8.3.8(@types/node@26.6.12)(sass@1.108.2)
 
-  vite@8.3.8(@types/node@26.6.11)(sass@1.108.2):
+  vite@8.3.8(@types/node@26.6.12)(sass@1.108.2):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2031,7 +2031,7 @@ snapshots:
       rolldown: 1.2.19
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       fsevents: 2.3.3
       sass: 1.108.2
 
