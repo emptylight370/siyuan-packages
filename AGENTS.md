@@ -24,6 +24,7 @@
 | 查插件 API 用法（生命周期/菜单/命令/Dock/内核等）       | [docs/plugin-sample.md](docs/plugin-sample.md)                   |
 | 查 vite-vue 集成与产物合规（Vue 挂载/vite.config 逐段） | [docs/plugin-sample-vite-vue.md](docs/plugin-sample-vite-vue.md) |
 | 构建、调试、部署                                        | [docs/agents/build.md](docs/agents/build.md)                     |
+| 运行时验证、部署测试、产物验收、撤销恢复                | [docs/agents/runtime.md](docs/agents/runtime.md)                 |
 | 改 `meta.json` / `bazaar.json`、集市规则、特性版本门槛  | [docs/agents/metadata.md](docs/agents/metadata.md)               |
 | 发版、changelog、CI 排查                                | [docs/agents/release.md](docs/agents/release.md)                 |
 | 新增包                                                  | [docs/agents/new-package.md](docs/agents/new-package.md)         |
@@ -56,4 +57,5 @@ monorepo 模式 + workspace graph 把根与各包的 `package.json` scripts、�
 - 不要发明项目里不存在的机制：本仓库没有对应命令、策略或测试套件时，在文档中标 `TODO`，不要现造。
 - 改动命令、hooks、包结构、构建产物或代理规则时，**同一变更内**更新 `docs/agents/` 对应文档与本文件快照。
 - 声称改动完成前运行相关验证命令并报告确切结果；纯文档改动可写 `N/A (docs only)`。
+- 构建通过 ≠ 运行正常：涉及插件运行时行为的改动，按 [runtime.md](docs/agents/runtime.md) 的纪律验证（测试工作空间、测试清单）后再声称完成。
 - 保留工作区的未提交改动，不要回滚或覆盖无关的本地修改。

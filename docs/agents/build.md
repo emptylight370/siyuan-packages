@@ -72,3 +72,7 @@ CSS 中引用**思源插件挂载路径**的 `url()`（如 `loadPetals` 注入�
 2. `public/` 文件不出现在 `plugin.json` 中，集市/思源对其无感知，仅运行时按插件挂载路径访问（与字体包 CSS 的 `../plugins/<pkg>/fonts/` 同理）
 3. 额外文件会增大 `package.zip` 体积，集市对 zip 无硬性体积限制（icon ≤ 64 KiB / preview ≤ 512 KiB 是仅有的体积约束），但避免塞无用大文件
 4. `emptyOutDir` 清空发生在复制之前，`public/` 文件不会在 watch 重建中丢失
+
+## 产物验收
+
+构建成功只是底线，交付前按 [runtime.md](./runtime.md#产物验收) 核对 `dist/` 与 `package.zip` 内容（标准产物齐全、无 Git 元数据/凭据/依赖/测试数据/模板遗留文件混入）。
