@@ -1,13 +1,13 @@
 # plugin-sample 插件示例拆解
 
 > 对官方示例仓库 [siyuan-note/plugin-sample](https://github.com/siyuan-note/plugin-sample) 的完整拆解，
-> 作为插件 API 的权威参考。快照版本：**v0.5.2**（`minAppVersion: 3.8.5`，快照取自 2026-11-17 的 `main` 分支）。
+> 作为插件 API 的权威参考。快照版本：**v0.5.2**（`minAppVersion: 3.8.5`），2026-12-24 按 `main` 分支最新提交（`6b9b46d9`，2026-12-20）复核并补充各类子功能用法。
 
 ## 1. 概述与文件结构
 
 | 文件                                            | 说明                                                                                |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `src/index.ts`                                  | 插件主入口（约 1430 行），演示全部前端 Plugin API                                   |
+| `src/index.ts`                                  | 插件主入口（约 1410 行），演示全部前端 Plugin API                                   |
 | `src/kernel.ts`                                 | **内核插件**参考实现（运行在内核的 goja 引擎中），演示 `globalThis.siyuan` 内核 API |
 | `src/declarations.d.ts`                         | `*.scss` 模块声明                                                                   |
 | `src/index.scss`                                | 示例样式（`.plugin-sample__custom-tab` 等三个类）                                   |
@@ -66,6 +66,13 @@ export default class PluginSample extends Plugin {
         // 卸载插件时删除插件数据（只读端跳过）
         await Promise.all([STORAGE_NAME, DATE_STORAGE_NAME].map(name => this.removeData(name)));
     }
+
+    async onDataChanged() {
+        // 存储刷新收敛为一个方法：各前端实例独立读存储；数据被删除时清空缓存，避免 loadData 回退旧值
+        if (this.isReadonly) { await this.loadPublishedSettings(); return; }
+        await this.loadData(STORAGE_NAME);
+        await this.loadDateSetting(++this.dateSettingsRevision);
+    }
 }
 ```
 
@@ -75,6 +82,7 @@ export default class PluginSample extends Plugin {
 2. **生命周期钩子中的早返回**是官方推荐的多前端适配方式，而不是在各个 API 调用处散落判断；
 3. `uninstall` 与 `onunload` 职责分离：前者清理持久数据，后者清理运行时监听；
 4. `updateCards(options)` 是可选钩子：翻牌卡加载时对卡片排序（按 `blockID`）。
+5. `onDataChanged()` 收敛「读存储 + 清缓存」：`onLayoutReady` 与设置窗口初始化时调用；数据被删除（如状态栏清理按钮）后清空实例缓存，避免 `loadData` 回退旧值——多实例/多窗口下以内核存储为准，不信任本地缓存；只读端转发到发布快照读取。
 
 ## 3. 块图标菜单：`click-blockicon` + `transaction`
 
@@ -176,7 +184,80 @@ private openMenu(menu: Menu, rect?: DOMRect) {
 | `accelerator`       | 显示命令快捷键                                                                                 | `this.commands[0].customHotkey` |
 | `submenu`           | 子菜单数组                                                                                     |                                 |
 
-菜单项引用的宿主 API（都有对应演示）：`openSetting(this.app)`、`openAttributePanel`、`getModelByDockType("file") as Files → selectItem`、`openTab`（`custom`/`asset`/`doc`/`search`/`card` 五种）、`addFloatLayer`、`openWindow`、`openMobileFileById`（移动端）、`lockScreen`、`exitSiYuan`、`saveLayout`。
+### 宿主 API 子功能用法（菜单项逐个对应）
+
+```ts
+// 宿主设置面板 / 属性面板 / 文件树定位
+openSetting(this.app);
+openAttributePanel({
+  nodeElement: this.getEditor().protyle.wysiwyg.element.firstElementChild as HTMLElement,
+  protyle: this.getEditor().protyle,
+  focusName: 'custom', // 聚焦自定义属性区
+});
+(getModelByDockType('file') as Files).selectItem(this.getEditor().protyle.notebookId, this.getEditor().protyle.path);
+
+// openTab 五种页签（custom 的 id 必须带插件名前缀）
+openTab({
+  app: this.app,
+  custom: {
+    icon: 'iconFace',
+    title: 'Custom Tab',
+    data: { text: platformUtils.isHuawei() ? 'Hello, Huawei!' : 'This is my custom tab' },
+    id: this.name + TAB_TYPE,
+  },
+});
+openTab({ app: this.app, asset: { path: 'assets/paragraph-20210512165953-ag1nib4.svg' } });
+await openTab({ app: this.app, doc: { id: this.getEditor().protyle.block.rootID } });
+openTab({ app: this.app, search: { k: 'SiYuan' } });
+openTab({ app: this.app, card: { type: 'all' } });
+
+// 反链浮动层 / 新窗口打开文档（桌面端）/ 移动端打开文档
+this.addFloatLayer({
+  refDefs: [{ refID: this.getEditor().protyle.block.rootID }],
+  x: window.innerWidth - 768 - 120,
+  y: 32,
+  isBacklink: false,
+});
+openWindow({ doc: { id: this.getEditor().protyle.block.rootID } });
+openMobileFileById(this.app, this.getEditor().protyle.block.rootID); // 仅移动端
+
+// 应用级操作
+lockScreen(this.app);
+exitSiYuan();
+saveLayout(() => {
+  showMessage('Layout saved');
+});
+```
+
+### 前置辅助与卡包高级用法
+
+所有「open doc first」菜单项共用的编辑器获取辅助——无打开文档时提示而非报错：
+
+```ts
+private getEditor() {
+    const editors = getAllEditor();
+    if (editors.length === 0) { showMessage("please open doc first"); return; }
+    return editors[0];
+}
+```
+
+卡包页签的高级形态（`showFlashcardReview`）：多个卡包 ID 取并集去重；可选 AST 查询把会话限定到指定文档：
+
+```ts
+const parseIDs = (value: string) => Array.from(new Set(value.split(/[\s,]+/).filter(Boolean)));
+const options: Parameters<typeof openTab>[0] = {
+  app: this.app,
+  card: { type: 'all', reviewSetIDs, reviewMode: 'normal' }, // 每张卡保留自身调度预设与每日额度
+};
+if (rootIDs.length > 0) {
+  // 可选：限定到多个文档
+  options.card.query = {
+    version: 1,
+    root: { operator: 'predicate', field: 'rootID', comparator: 'in', value: rootIDs },
+  };
+}
+openTab(options); // 关闭页签结束会话；恢复布局时按保存的选择重新创建会话
+```
 
 ## 6. 命令系统：`addCommand`
 
@@ -191,7 +272,9 @@ this.addCommand({
 this.addCommand({langKey: "getTab", hotkey: "⇧⌘M", globalCallback: () => {...}});
 ```
 
-四种回调层次：`execute`（含 `ICommandContext`）、`editorCallback`（编辑器内）、`callback`（普通）、`globalCallback`（全局）。
+四种回调层次：`execute`（含 `ICommandContext`）、`editorCallback`（编辑器内）、`callback`（普通）、`globalCallback`（全局，无编辑器上下文——示例用它打印 `this.getOpenedTab()`）。
+
+`ICommandContext` 字段（示例的 `execute` 逐项打印）：`source`（触发来源）、`focus`、`protyle`、`range`（`rangeConnected` 判断选区 DOM 是否仍连接在文档中）、`fileTree`、`dock`——按触发场景可能为空，使用前判空。
 
 ## 7. 数据存储与设置界面
 
@@ -230,7 +313,12 @@ const picker = siyuan.openColorPicker({ value, ownerPlugin: this, ownerElement, 
 const result = await picker.result; // {type: "confirm", value, changed} | {type: "cancel"}
 ```
 
-`siyuan.openDatePicker` 同构。
+`siyuan.openDatePicker` 同构（`type: "date"`）。
+
+两个实现细节：
+
+- **覆写 `openSetting()` 时普通前端调用 `super.openSetting()`**（宿主负责打开当前实例的设置项），只读端直接 `return`——官方用覆写统一入口，而非在调用处散落判断
+- **选择器多开竞态防护**：每次点击 `++colorSequence`，`onPreview` / result 回调里 `sequence === colorSequence` 才生效——防旧弹层的迟到回调覆盖新一轮预览或写入
 
 ### 并发与一致性控制（多窗口场景）
 
@@ -315,20 +403,136 @@ const markdown = `;;;${encodeURIComponent(this.name)}/${encodeURIComponent(CUSTO
 protyle.getInstance().insert(protyle.lute.Md2BlockDOM(markdown), true);
 ```
 
+渲染器实现细节：按钮复用宿主 `b3-button b3-button--outline` 样式；文案经 i18n 模板替换 `${count}`（键 `customBlockCounter`，`aria-label` 同步更新）；块内容 `Number(content)` 非法时回落 `0`（`Number.isSafeInteger` 校验，防御手改块内容）。
+
 ## 11. UI 注册 API 一览
 
-| API | 说明 | 关键字段 |
-| --------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------- |
-| `addToolbarItem` | 编辑器工具栏按钮 | `name`/`icon`/`hotkey`/`tipPosition`/`tip`/`click(protyle)` |
-| `addBreadcrumbButton` | 面包屑按钮（每编辑器） | `id`/`icon`/`title`/`callback(event, protyle)` |
-| `protyleSlash` | 编辑器 `/` 斜杠命令 | `filter`（匹配词）/`html`（渲染）/`id`/`callback(protyle)` |
-| `addStatusBar` | 底部状态栏元素 | `element`（自建 DOM） |
-| `addDock` | Dock 面板 | `config{position,size,icon,title,hotkey}`/`data`/`type`/`init`/`resize`/`update`/`destroy` |
-| `addTab` | 自定义页签 | `type`/`init`/`beforeDestroy`/`destroy`；`this.data` 为 openTab 传入的 data |
-| `addIcons` | 注册自定义 SVG 图标（`<symbol>`），供 `icon: "iconFace"` 引用 | 字符串模板 |
-| `protyleOptions` | 定制编辑器工具栏布局 | `toolbar: ["block-ref", "a", "                                                             | ", "text", ...]` |
+| API                   | 说明                                                          | 关键字段                                                                                   |
+| --------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `addToolbarItem`      | 编辑器工具栏按钮                                              | `name`/`icon`/`hotkey`/`tipPosition`/`tip`/`click(protyle)`                                |
+| `addBreadcrumbButton` | 面包屑按钮（每编辑器）                                        | `id`/`icon`/`title`/`callback(event, protyle)`                                             |
+| `protyleSlash`        | 编辑器 `/` 斜杠命令                                           | `filter`（匹配词）/`html`（渲染）/`id`/`callback(protyle)`                                 |
+| `addStatusBar`        | 底部状态栏元素                                                | `element`（自建 DOM）                                                                      |
+| `addDock`             | Dock 面板                                                     | `config{position,size,icon,title,hotkey}`/`data`/`type`/`init`/`resize`/`update`/`destroy` |
+| `addTab`              | 自定义页签                                                    | `type`/`init`/`beforeDestroy`/`destroy`；`this.data` 为 openTab 传入的 data                |
+| `addIcons`            | 注册自定义 SVG 图标（`<symbol>`），供 `icon: "iconFace"` 引用 | 字符串模板                                                                                 |
+| `protyleOptions`      | 定制编辑器工具栏布局                                          | `toolbar: ["block-ref", "a", "\|", "text", ...]`（`"\|"` 为分隔符占位）                    |
 
 Dock 的 `init` 区分移动端/桌面端渲染两套 HTML；页签/面板的 `id` 必须带插件名前缀（`this.name + TAB_TYPE`）。
+
+### 各子功能用法示例
+
+编辑器工具栏（`addToolbarItem`）：
+
+```ts
+this.addToolbarItem({
+  name: 'insert-smail-emoji',
+  icon: 'iconEmoji', // 宿主内置图标或 addIcons 注册的图标
+  hotkey: '⌥⌘I',
+  tipPosition: 'n',
+  tip: this.i18n.insertEmoji,
+  click(protyle: Protyle) {
+    protyle.insert('😉');
+  },
+});
+```
+
+面包屑按钮（`addBreadcrumbButton`，每个编辑器实例都会出现；官方注册了两个）：
+
+```ts
+// 全屏切换
+this.addBreadcrumbButton({
+  id: 'fullscreen',
+  icon: 'iconFullscreen',
+  title: this.i18n.toggleEditorFullscreen,
+  callback: (event, protyle) => {
+    event.preventDefault();
+    const editor = protyle.getInstance();
+    editor.setFullscreen(!editor.isFullscreen());
+  },
+});
+// 插入自定义块：只读编辑器（protyle.disabled）直接返回
+this.addBreadcrumbButton({
+  id: 'insert-custom-block',
+  icon: 'iconAdd',
+  title: this.i18n.insertCustomBlock,
+  callback: (event, protyle) => {
+    event.preventDefault();
+    if (protyle.disabled) return;
+    const markdown = `;;;${encodeURIComponent(this.name)}/${encodeURIComponent(CUSTOM_BLOCK_TYPE)}\n0\n;;;`;
+    protyle.getInstance().insert(protyle.lute.Md2BlockDOM(markdown), true);
+  },
+});
+```
+
+自定义图标（`addIcons` 注册 `<symbol>`，之后即可 `icon: "iconFace"` 引用；图标制作见官方帮助文档）：
+
+```ts
+this.addIcons(`<symbol id="iconFace" viewBox="0 0 32 32">
+<path d="…"></path>
+</symbol>
+<symbol id="iconSaving" viewBox="0 0 32 32">
+<path d="…"></path>
+</symbol>`);
+```
+
+Dock 面板（`init` 按端渲染两套 HTML；桌面端最小化按钮的 aria-label 经 `adaptHotkey` 转换快捷键显示）：
+
+```ts
+this.addDock({
+  config: {
+    position: 'LeftBottom',
+    size: { width: 200, height: 0 },
+    icon: 'iconSaving',
+    title: 'Custom Dock',
+    hotkey: '⌥⌘W',
+  },
+  data: { text: 'This is my custom dock' },
+  type: DOCK_TYPE,
+  init: (dock) => {
+    if (this.isMobile) {
+      dock.element.innerHTML = `<div class="toolbar toolbar--border toolbar--dark">…</div>
+<div class="fn__flex-1 plugin-sample__custom-dock">${dock.data.text}</div>`;
+    } else {
+      dock.element.innerHTML = `<div class="fn__flex-1 fn__flex-column">
+    <div class="block__icons">…<span data-type="min" class="block__icon ariaLabel"
+        aria-label="Min ${adaptHotkey('⌘W')}"><svg><use xlink:href="#iconMin"></use></svg></span></div>
+    <div class="fn__flex-1 plugin-sample__custom-dock">${dock.data.text}</div>
+</div>`;
+    }
+  },
+  resize() {
+    console.log(DOCK_TYPE + ' resize');
+  },
+  update() {
+    console.log(DOCK_TYPE + ' update');
+  },
+  destroy() {
+    console.log('destroy dock:', DOCK_TYPE);
+  },
+});
+```
+
+状态栏（`addStatusBar` 接自建 DOM；官方用 `<template>` 构造节点，点击弹 `confirm` 确认后删除插件数据并重置实例缓存）：
+
+```ts
+const statusIconTemp = document.createElement('template');
+statusIconTemp.innerHTML = `<div class="toolbar__item ariaLabel" aria-label="Remove plugin-sample Data">
+  <svg><use xlink:href="#iconTrashcan"></use></svg></div>`;
+statusIconTemp.content.firstElementChild.addEventListener('click', () => {
+  confirm('⚠️', this.i18n.confirmRemove.replace('${name}', this.name), () => {
+    Promise.all([STORAGE_NAME, DATE_STORAGE_NAME].map((name) => this.removeData(name)))
+      .then(() => {
+        // 重置实例缓存（this.data / 日期设置快照）后提示
+        showMessage(`[${this.name}]: ${this.i18n.removedData}`);
+      })
+      .catch((e) => {
+        showMessage(`[${this.name}] remove data fail: `, e);
+      });
+  });
+});
+this.addStatusBar({ element: statusIconTemp.content.firstElementChild as HTMLElement });
+```
 
 ## 12. Dialog 与 Protyle 嵌入
 
@@ -348,6 +552,8 @@ private showDialog() {
     });
 }
 ```
+
+弹窗内容区还展示 `this.app.appId`（App 实例标识）；嵌入的 Protyle 用 `getEditor()` 取第一个打开的编辑器的根块 ID（无打开文档时 `showMessage` 提示，见 §5）。
 
 自定义设置对话框的旧版写法（注释保留在源码中）演示了 `dialog.bindInput(input, () => btns.click())` 的回车绑定技巧。
 
