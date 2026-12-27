@@ -159,7 +159,7 @@
 
 1. ~~技术核对包~~ **已完成**（2026-12-20 全部 6 项核对完成，结论归档 §8）
 2. 扫描与引用枚举（资产枚举 + 引用枚举；形态清单已核对 §8.4）—— **A1 已实现**（2026-12-20，`src/management/scan.ts`：工作空间/单文档两口径，被引用状态 = 内核未引用清单 ∪ 文档级资源枚举，缺失单独标记；自写 .sy DOM 扫描按实现原则延后，引用定位用 findAssetReferences）
-3. 引用重写引擎 + 写回/清理闭环（**主实现 = `relinkAsset` mappings API，已核对 §8.7；自写 transaction 降级为兜底 §8.1**）
+3. 引用重写引擎 + 写回/清理闭环——**A2 已实现**（2026-12-20，`src/management/rewrite.ts`：`applyRewrite(changes)` = 快照 → copyFile 文件就位 → relinkAsset dryRun 预检 → 改写 → createAssetHistory + removeFile 收尾；冲突探测（目标已存在/链式映射）前置；主实现 relinkAsset mappings，自写 transaction 兜底未用到；mappings 字段名按 `oldPath/newPath` 传入、待部署实测校准）
 4. 管理面板骨架 + 双入口（`addTopBar` / `open-menu-doctree`）+ **全量列表单张处理**（复用单张压缩流程，先验证）
 5. 查重（依赖 2；漏斗复用现成；清理走 §3.4 定式）
 6. 转格式压缩（依赖 3；面板内单张转码，引用重写就绪后上线）

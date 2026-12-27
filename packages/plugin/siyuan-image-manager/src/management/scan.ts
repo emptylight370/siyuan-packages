@@ -7,12 +7,7 @@
 // 路径语义对齐内核引用规则（assets.go）：剥 ?# 后缀 + 百分号解码；仅 assets/ 下的资源纳入。
 // 加密笔记本：内核资产扫描整体排除加密 box，本服务同样不产出其资产。
 
-import { fetchSyncPost, type IWebSocketData } from 'siyuan';
-
-async function post<T>(url: string, data?: unknown): Promise<T | null> {
-    const res: IWebSocketData = await fetchSyncPost(url, data);
-    return res.code === 0 ? (res.data as T) : null;
-}
+import { post } from './api';
 
 /** 归一资产路径：剥 ?query/#fragment + 百分号解码（对齐内核引用判定），仅保留 assets/ 下资源 */
 function normalizeAssetPath(dest: string): string | null {
