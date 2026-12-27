@@ -81,12 +81,11 @@
 **输入**：变更映射 `{ 旧资产路径 → 新路径 | 删除 }`
 **流程**：引用枚举（§3.1）→ 文档改写 → 写回 → 旧文件清理（引用计数归零后，防误删）
 
-**修改文档的方式（2026-12-20 决策 + 核对完成）：走内核 API，优先 `transaction` 批量操作**——不直接 `putFile` 改写 `.sy`。**核对结论（详见 §8.1）**：
+**修改文档的方式（2026-12-20 决策 + 核对完成）：走内核 API**——不直接 `putFile` 改写 `.sy`。**2026-12-20 深度核对发现官方批量改写 API，主实现方案定稿（详见 §8.7）**：
 
-- `POST /api/transactions`，单次请求**可跨文档**（多树同事务）；原子性有保证（任一操作失败整笔回滚）
-- 更新图片引用 = `update` action，`data` 为**块级 DOM（HTML）字符串**（图片是所在段落块 DOM 的 `.img[data-type="img"]` 节点，提交整块 outerHTML）；markdown 便捷通道走 `/api/block/updateBlock`（`dataType: "markdown"`）
-- **未打开文档可用**（`tx.loadTree` 按索引从磁盘加载）；加密 box 需先解锁
-- 性能：异步队列 50ms flush、≥32 操作有批量快路径；**实现粒度建议：按文档分组、每文档一笔事务、每笔几十到几百个 update**
+- **主实现：`/api/asset/relinkAsset {oldPath, newPath | mappings[], dryRun}`**——官方批量引用改写 API：跨目录路径映射、处理 `.sy`（字面量+百分号编码双形式）/AV JSON/PDF `.sya`/OCR 文本迁移、`dryRun` 预检、改写后内核自动 `ReloadProtyle` 受影响文档。**只改引用不移动文件、要求目标文件已存在**（文件就位由调用方负责，见 §3.3 流程）
+- **自写 transaction 重写（§8.1）降级为兜底**：仅 relinkAsset 不覆盖的场景（如需 DOM 级结构变更）才动用
+- 已知边界：拒绝带查询参数的路径（`assets/x.png?box=` 形式需先与 `getDocAssets {retainQueryStr: false}` 对齐路径语义）、拒绝链式/环映射、**不支持加密笔记本**（跳过并计入 `SkippedNotebooks`）
 
 **核对完成，引用重写无技术阻塞项。**
 
@@ -98,8 +97,13 @@
   - 默认仅整理 **assets 根目录**的文件到子文件夹；已在子目录中的文件跳过（幂等防重整）
   - **手动整理操作**：对选定图片文件手动触发整理（不受默认批量范围限制，用于补整理个别文件）
 - **快照保护（2026-12-20 已核对，见 §8.2）**：执行整理前 `POST /api/repo/createSnapshot`（工作空间级快照，同步调用，免费版可用，需已初始化数据仓库密钥；无变化 `created=false` 零开销）——出问题可恢复；细粒度回滚用 `/api/repo/rollbackRepoSnapshotFile` 按仓库文件 ID 单文件恢复（同样先自动建快照）
-- 流程：扫描 → 按文件名解析目标目录 → 变更映射预览（移动表 + 引用改写数）→ 用户确认 → **创建快照** → 引用重写引擎执行（文件移动 + 链接改写）→ 空目录清理
-- **风险**：移动操作量大（快照兜底 + 映射预览确认）
+- **流程**：扫描 → 按文件名解析目标目录 → 变更映射预览（移动表 + 引用改写数）→ 用户确认 → 执行（见下）
+- **执行流程（2026-12-20 已核对定稿，模拟内核 `renameAsset` 的实现顺序，见 §8.7）**：
+  1. `copyFile(src, <data 绝对路径>/assets/新路径)`——文件先就位（relink 前置条件：目标文件必须已存在）
+  2. `relinkAsset {mappings, dryRun: true}`——预检改写范围
+  3. `relinkAsset {mappings, dryRun: false}`——改写引用（内核顺序：「保持两条路径都可读，直到引用全部改完」）
+  4. 旧路径 `createAssetHistory`（可选，留恢复入口）→ `removeFile(旧路径)` 收尾
+- **已知边界**：`relinkAsset` 拒绝带查询参数的路径（`?box=` 形式需先与 `getDocAssets {retainQueryStr: false}` 对齐路径语义）；加密笔记本的资产移动在已确认 API 面内无解（renameAsset/relinkAsset/通用移动全部拒绝），若需求成立需新增内核 API——首版对加密 box 跳过
 
 ### 3.4 图片查重
 
@@ -116,7 +120,7 @@
 **清理策略（2026-12-20 技术核对完成，见 §8.6）**：
 
 - 技术事实：`removeUnusedAsset {path}` **只允许删「未引用清单内」的路径**（内核校验，不在清单报 `asset is not unused`）——**没有任何官方 API 能删已引用资源**；所有删除先复制进资源历史（可恢复）；加密 box 有专用清理端点（含密文备份补偿）；三者均无付费墙
-- **去重流程定式**：确定保留文件 → `findAssetReferences` 定位全部引用 → `transaction` 批量重写 → 旧文件变为未引用 → `removeUnusedAsset`
+- **去重流程定式（2026-12-20 简化）**：确定保留文件 → `relinkAsset {mappings: 旧重复路径 → 保留文件路径, dryRun 预检}` 改写全部引用 → 旧文件变为未引用 → `removeUnusedAsset`（或留给用户手动清理）——纯路径映射场景 relinkAsset 直接覆盖，无需自写 transaction
 - **剩余产品决策（动工查重前拍板）**：重复组内保留规则（最新 mtime / 分辨率最高 / 被引用最多 / 路径最规范）；未引用孤儿文件的处理（建议默认不自动删，展示为待确认清单）
 
 **UI**：重复组列表（缩略图 + 尺寸/大小/引用数）→ 用户逐组或批量选择保留项 → 执行清理。
@@ -155,7 +159,7 @@
 
 1. ~~技术核对包~~ **已完成**（2026-12-20 全部 6 项核对完成，结论归档 §8）
 2. 扫描与引用枚举（资产枚举 + 引用枚举；形态清单已核对 §8.4）
-3. 引用重写引擎 + 写回/清理闭环（transaction 方案已核对 §8.1）
+3. 引用重写引擎 + 写回/清理闭环（**主实现 = `relinkAsset` mappings API，已核对 §8.7；自写 transaction 降级为兜底 §8.1**）
 4. 管理面板骨架 + 双入口（`addTopBar` / `open-menu-doctree`）+ **全量列表单张处理**（复用单张压缩流程，先验证）
 5. 查重（依赖 2；漏斗复用现成；清理走 §3.4 定式）
 6. 转格式压缩（依赖 3；面板内单张转码，引用重写就绪后上线）
@@ -167,7 +171,13 @@
 
 ## 7. 待确认事项
 
-**全部 6 项技术核对已完成（2026-12-20，结论归档 §8）**：transaction 批量操作（§8.1）、快照 API（§8.2）、顶栏 API（§8.3，修正为 `addTopBar`）、引用形态清单（§8.4）、内部资产 API（§8.5）、查重清理技术事实（§8.6）。
+**全部 7 项技术核对已完成（2026-12-20，结论归档 §8）**：transaction 批量操作（§8.1）、快照 API（§8.2）、顶栏 API（§8.3，修正为 `addTopBar`）、引用形态清单（§8.4）、内部资产 API（§8.5）、查重清理技术事实（§8.6）、**文件移动与资产专用 API（§8.7）**。
+
+**§8.7 的方案级发现**：官方 `/api/asset/relinkAsset` 批量改写 API 使引用重写引擎的主实现从「自写 transaction」简化为「官方 mappings API」（transaction 降级为兜底）——见 §3.2。
+
+**新增（2026-12-20 实施拆分时发现）**：
+
+- **文件移动 API 核对**（图片整理必需）：移动资产文件的候选——`/api/file/renameFile`（路径变更）或 `copyFile` + `removeFile` 组合；需核对接口签名、被打开/被引用时的行为、与引用改写的先后顺序
 
 剩余（均为产品决策）：
 
@@ -229,5 +239,25 @@
 - `removeUnusedAssets`（批量）/ `removeUnusedAsset {path}`（单个）都**只允许删「未引用清单内」路径**（`ResolveUnusedDataAssetPath` 校验，不在清单报 `asset is not unused`）——**没有任何官方 API 能删已引用资源**
 - 通用 `/api/file/removeFile` **拒绝加密 box 路径**；所有删除先复制进资源历史（HistoryOpClean）+ `IncSync`，**不改写任何文档引用**
 - 加密 box 清理走专用端点（重新扫描校验 + 引用源 digest 前后一致校验 + 原始密文备份补偿），需解锁；三者均无付费墙
-- **去重流程定式**：确定保留文件 → `findAssetReferences` 定位全部引用 → transaction 批量重写引用 → 旧文件变为未引用 → `removeUnusedAsset`（或留给用户手动清理）
+- **去重流程定式（2026-12-20 简化）**：确定保留文件 → `relinkAsset {mappings: 旧重复路径 → 保留文件路径, dryRun 预检}` 改写全部引用 → 旧文件变为未引用 → `removeUnusedAsset`（或留给用户手动清理）——纯路径映射场景 relinkAsset 直接覆盖，无需自写 transaction
 - `/upload` 已不解析 `skipIfDuplicated`，上传去重无条件按 hash
+
+### 8.7 文件移动与资产专用 API（2026-12-20 核对）
+
+**通用文件 API（均不改写引用、无自动补偿——内核无 fixAsset 类机制）：**
+
+| API                    | 签名                                  | 关键行为                                                                                                                                                                                |
+| ---------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/file/renameFile` | `{path, newPath}`（工作空间相对路径） | **承担移动语义**（`moveFile` 不存在）；支持目录移动；dest 已存在返回 409 不覆盖；dest 父目录自动创建；原子 rename；**不进资源历史、不改写引用、不广播刷新**；加密 box src/dest 一律拒绝 |
+| `/api/file/copyFile`   | `{src, dest}`——**dest 必须绝对路径**  | 目录拒绝；目标已存在直接覆盖；加密 box 拒绝（特例：dest 在工作空间外允许解密导出）                                                                                                      |
+| `/api/file/removeFile` | `{app?, path}`                        | 加密 box 拒绝；**不产生资源历史副本**；影响同步则 IncSync                                                                                                                               |
+
+自行移动已引用资产 → 引用悬空 → 体现在 `/api/asset/getMissingAssets`；renameFile/removeFile 都不进资源历史——移动前旧路径若无历史条目，移动后无法经资源历史恢复。
+
+**资产专用 API（图片整理/转码/查重清理应优先用这两个）：**
+
+- **`/api/asset/renameAsset {oldPath, newName}`**——仅限同目录改名，但**同步改写全部引用**：普通笔记本全量 `.sy`（字面量+百分号编码双形式 Replacer）→ AV JSON → OCR 文本迁移 → `.sya` 标注随迁，并生成文档历史。加密 box 拒绝
+- **`/api/asset/relinkAsset {oldPath, newPath | mappings[], dryRun}`**——**官方批量改写引用 API**：支持跨目录（`assets/a/x.png → assets/b/y.webp`）、只改引用**不移动文件且要求目标文件已存在**；处理 `.sy`/AV/PDF `.sya`（目标须同为 .pdf）/OCR；**拒绝带查询参数的路径**（`?box=` 形式需先与 `getDocAssets {retainQueryStr: false}` 对齐）、拒绝链式/环映射；改写后内核异步 `ReloadProtyle` 受影响文档
+- 两者均**不支持加密笔记本**（relink 跳过并计入 `SkippedNotebooks`）——加密笔记本的资产移动在已确认 API 面内无解，需求成立需新增内核 API
+
+**内核 `renameAsset` 的实现顺序即答案（插件模拟之，不用 `renameFile`）**：先复制新文件 → 改全部引用 → 最后删旧文件（`copyPromotedAsset` 在改引用之前，注释明确「保持两条路径都可读，直到引用全部改完」）。中间失败的补偿就是「不删旧文件」——已提交的引用不悬空，已写入的替换不回滚。整理四步定式见 §3.3。
