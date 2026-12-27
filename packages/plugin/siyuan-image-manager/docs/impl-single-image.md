@@ -43,7 +43,7 @@
 ### 补充结论（全局/笔记本级 assets、加密笔记本、emojis）
 
 - **assets 落盘三级规则**（`getAssetsDir`）：文档级 → 笔记本级 → 全局 `data/assets`；加密 box 强制笔记本级、禁用全局回退。**不能假设 `assets/x.png` 在全局**：带 `?box=` 的引用解析 box 后写 `/data/<boxID>/assets/...`；不带 `?box=` 的按 `GetAssetAbsPath` 语义（data 下搜索命中）确认落点
-- **加密笔记本**：资源是 AES-256-GCM 单文件加密容器，文件名脱敏 `uuid-blockID.ext`、原名在元数据；渲染 src 带 `?box=`；锁定时伺服 403 fail-closed。`getFile`/`putFile` 读写全拒绝（code -3）→ **插件侧检测后跳过并提示**，除非内核未来提供加密感知 API
+- **加密笔记本**：资源是 AES-256-GCM 单文件加密容器；磁盘名 `encryptedAssetName` = `<16位随机>-<blockID>.<原ext>`（2026-12-21 探索修正：早先记录的 `uuid-blockID.ext` 格式不准确），与原始文件名完全无关，原名+内容加密进容器元数据，可经内核 `LookupAssetOriginalName` 反查；**扩展名在脱敏名中保留**（可借此过滤图片）。渲染 src 带 `?box=`；锁定时伺服 403 fail-closed。`getFile`/`putFile` 读写全拒绝（code -3）→ **插件侧检测后跳过并提示**（2026-12-21 可行性复核：读与压缩可行、原位写回不可行，方法与路线已记录见下方专节，维持跳过策略）
 - **emojis**：用户自定义图标在 `<workspace>/data/emojis/`（`appearance/emojis/` 是内置表情勿动）；引用 src 为 `/emojis/<文件名>`；可直接 `getFile`/`putFile`（`/data/emojis/x.png`）；SVG 跳过
 
 ## 剩余待办（动工时核对）
@@ -213,3 +213,37 @@ Vue 根组件的 rootProps 在挂载时被拷贝进组件 props（不追踪后�
 - 数据流：worker 压缩后 `outcomeSimilarity`（有损判定：jpeg 恒有损；webp/avif/gif 看 lossless；tiff 需 allowLossy 门控且非无损）→ result 消息 `similarity` → `CompressOutcome` → `PreviewData` → 信息行展示（SSIM 百分比 + PSNR，像素级一致记 ∞），重新压缩同步更新
 - SSIM 比较核心按 design.md 查重漏斗设计，将来作为「候选对确认层」复用
 - 待使用中验证：各格式有损档的 SSIM/PSNR 数值分布是否合理（量化 GIF 的低分段尤其值得观察）
+
+## 加密笔记本单图片压缩：可行性核对（2026-12-21 探索确认，暂不实现）
+
+> **结论：可以读、可以压，但「原位写回」现有 API 面做不到**。单图片压缩维持「检测即跳过 + 提示解锁」策略不变；本节记录已核对的通路、障碍与可行路线，内核 API 面扩展或需求变化后再评估实现。
+
+### 可用通路（box 解锁状态）
+
+| 需求           | 通路                                                                                                 | 证据                                                         |
+| -------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 读图片字节     | `GET /assets/<脱敏名>.ext?box=<boxID>` → `serveEncryptedAsset` 解密返回，同源 fetch 即可；锁定时 403 | `kernel/server/serve.go:1536-1560`                           |
+| 枚举某文档图片 | `POST /api/asset/getDocImageAssets` / `getBlockKramdown`（加密 box 显式路由，无拦截）                | `kernel/api/asset.go:162-180`、`kernel/api/block.go:892-925` |
+| 枚举整个 box   | **没有通用端点**；仅未引用资源专用接口 `getUnusedEncryptedBoxAssets`                                 | `router.go:632`                                              |
+
+### 写回障碍（原位写回不可行的三条证据）
+
+1. **所有写入路径都生成全新文件名**：`storeAssetForBox` 加密分支永远新生成 `encryptedAssetName`（`upload.go:491-496, 753-757`）；且加密 box **跳过 hash 去重、强制新写**（`assets.go:147-150`，防跨边界复用明文资源）——连「上传同名内容复用已有文件」都拿不到
+2. 唯一能原位覆盖既有加密磁盘文件的路径是历史回滚（`RollbackAssetsHistory`，`history.go:630-693`），但它只能把历史快照原样写回，不能写入插件压好的新内容
+3. `putFile`/`getFile` 对加密 box 一律拒绝
+
+### 路线 A：纯插件端（不改内核，评估后暂不采用）
+
+上传压缩图 → 重写引用 → 旧文件孤儿化：
+
+1. `/api/asset/upload`，`assetsDirPath` 传 `<boxID>/assets/` 形式（内核已支持，前端 PDF 标注即此用法，`app/src/asset/pdfRectCapture.ts:72-77`；需 box 已解锁）
+2. `/api/block/updateBlock` 把 img 块 src 改为返回的 `assets/...?box=...`（事务加密落盘，`filesys/tree.go:630-677`）
+3. 旧文件**没有自动回收**（普通清理明确跳过加密 box，`assets.go:2123-2127`），需手动调 `removeUnusedEncryptedBoxAssets`
+
+**代价/风险**（压缩场景判定为过重）：同一图片多处引用时每处引用都要改；块事务会进同步与历史（压缩大量图片 = 大量无意义事务）；alt 文本、`?box=` 参数、AV 资源字段更新路径都要分别处理；中途失败产生「新文件已写、引用未改」的孤儿。
+
+### 插件侧判定建议（实现时取用）
+
+- 处理加密 box 前，先探测解锁状态：对资源 URL 发 HEAD/GET，403 即锁定 → 跳过并提示用户解锁（比首字节读失败的 202 降级路径更早、更明确）
+- 压缩临时文件放 `temp/`：`putFile` 可写 temp，加密限制只针对 box 路径
+- 加密 box 的批量枚举用 `getDocImageAssets` 按文档进行（现成、语义正确），不要试图从磁盘目录猜

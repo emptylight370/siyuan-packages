@@ -17,7 +17,7 @@
 
 基于官方模板 `siyuan-note/plugin-sample-vite-vue` 新建的插件包。构建栈是 **Vite + Vue 3**。当前核心功能是**单张图片压缩**：右键图片菜单 → 压缩 → 预览（调参 / 重新压缩）→ 写回 → 刷新编辑器。
 
-技术选型：jsquash 系列（jpeg/png/webp/avif）+ `@imagemagick/magick-wasm`（gif/tiff；动图 GIF 仅无损 optimize，静图有损 = 调色板量化）。设计见 [docs/design.md](./docs/design.md)；实现现状、API 核对结论、构建 spike 与 Bug 记录见 [docs/impl-single-image.md](./docs/impl-single-image.md)，**实现细节以 impl 文档为准**；相似度比较模块（SSIM/PSNR，为将来查重复用）设计见 [docs/compare.md](./docs/compare.md)。
+技术选型：jsquash 系列（jpeg/png/webp/avif）+ `@imagemagick/magick-wasm`（gif/tiff；动图 GIF 仅无损 optimize，静图有损 = 调色板量化）。设计见 [docs/design.md](./docs/design.md)；实现现状、API 核对结论、构建 spike 与 Bug 记录见 [docs/impl-single-image.md](./docs/impl-single-image.md)，**实现细节以 impl 文档为准**；相似度比较模块（SSIM/PSNR，为将来查重复用）设计见 [docs/compare.md](./docs/compare.md)；图片管理阶段（整理/查重/转格式压缩，未动工）设计见 [docs/management.md](./docs/management.md)。
 
 ### 插件生命周期
 
