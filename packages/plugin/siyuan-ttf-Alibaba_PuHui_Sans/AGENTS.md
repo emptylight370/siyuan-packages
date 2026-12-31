@@ -25,7 +25,7 @@
 
 - `fonts/*.woff` 经 `meta.json` 的 `publish.resources: ["fonts/"]` 在构建时整树复制进 `dist/fonts/`（根构建脚本支持）。
 - `src/style.scss` 中 `url('../plugins/siyuan-ttf-.../fonts/...')` 是**运行时相对路径**（样式注入后相对页面解析，指向思源插件挂载目录）。vite 无法在构建期解析，会输出「didn't resolve at build time」警告并原样保留 URL——**预期行为，不要改成包内相对路径**。
-- 字体有独立授权（非 MIT），见 `LICENSE` 顶部说明；`fonts/` 内不要混入非字体文件。
+- 字体有独立授权（非 MPL-2.0），见 `LICENSE` 顶部说明；`fonts/` 内不要混入非字体文件。
 
 ## 构建要点
 

@@ -8,7 +8,7 @@
     "build": "vite build",
     "clean": "rimraf dist package.zip"
   },
-  "license": "MIT",
+  "license": "MPL-2.0",
   "devDependencies": {
     "@types/semver": "^7.8.0",
     "@vitejs/plugin-vue": "catalog:",

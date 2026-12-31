@@ -36,9 +36,9 @@ Support development: [Link](https://emptylight370.github.io/sponsor)
 
 ## License
 
-The plugin code is licensed under the [MIT License](LICENSE).
+The plugin code is licensed under the [Mozilla Public License 2.0](LICENSE).
 The bundled font files (Noto Sans / SC / TC / JP, `fonts/`) are **not** covered
-by the MIT license — they are © The Noto Project Authors and licensed under
+by the MPL-2.0 license — they are © The Noto Project Authors and licensed under
 the [SIL Open Font License 1.1](https://openfontlicense.org/), full license
 texts bundled in `fonts/OFL_*.txt` (package license:
-`(MIT AND OFL-1.1)`).
+`(MPL-2.0 AND OFL-1.1)`).

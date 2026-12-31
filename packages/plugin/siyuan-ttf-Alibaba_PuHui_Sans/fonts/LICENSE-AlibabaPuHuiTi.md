@@ -2,7 +2,7 @@
 
 The font files in this directory (`*.woff`) are the Alibaba PuHuiTi
 (阿里巴巴普惠体) fonts, copyright © Alibaba. They are **not** covered by the
-MIT license of this plugin's code (see `LICENSE` at the package root).
+MPL-2.0 license of this plugin's code (see `LICENSE` at the package root).
 
 - Official site: https://www.alibabafonts.com/#/font
 - License text: https://www.yuque.com/yiguang-wkqc2/puhuiti/nus9wiinq4aeiegy

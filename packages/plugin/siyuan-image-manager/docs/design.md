@@ -135,7 +135,7 @@
 2. **懒加载**：`magick-wasm` 体积大（数 MB），必须动态 `import()`——仅当队列中出现 GIF/TIFF 时加载；jsquash 按格式分包，只打包启用的格式
 3. **取消与进度**：处理队列支持取消（对应当前任务），按文件粒度上报进度
 4. **Vite 适配**：jsquash 已知需 `optimizeDeps.exclude`（官方文档说明）；接入时验证 `pnpm build` 产物中 wasm 资产正确 emit 且运行时路径可达——这是本次选型的主要构建风险点，最早验证
-5. **许可**：jsquash 与 magick-wasm 均 Apache-2.0。对象形式分发需满足 Apache-2.0 §4(a)/(d)：`package.zip` 内提供第三方许可文档（如 `dist/THIRD-PARTY-NOTICES`——组件清单 + Apache-2.0 全文一份，所有 Apache-2.0 组件共用 + 各组件 NOTICE 内容，若上游携带则收入）；根工厂注入的 JS banner 只承载本包 MIT 声明与一行指路，**不能替代全文副本**。接入依赖时 TODO：核对各 npm 包是否携带 NOTICE / 额外版权声明文件
+5. **许可**：jsquash 与 magick-wasm 均 Apache-2.0。对象形式分发需满足 Apache-2.0 §4(a)/(d)：`package.zip` 内提供第三方许可文档（如 `dist/THIRD-PARTY-NOTICES`——组件清单 + Apache-2.0 全文一份，所有 Apache-2.0 组件共用 + 各组件 NOTICE 内容，若上游携带则收入）；根工厂注入的 JS banner 只承载本包 MPL-2.0 声明与一行指路，**不能替代全文副本**。接入依赖时 TODO：核对各 npm 包是否携带 NOTICE / 额外版权声明文件
 
 ## 6. 待确认事项
 

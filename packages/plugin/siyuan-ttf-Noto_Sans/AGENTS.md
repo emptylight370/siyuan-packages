@@ -6,7 +6,7 @@
 
 - 字体为 Google Noto Sans 可变字体（`fonts/*.woff`），每个语言区域一个文件；`fonts/` 内的 `OFL_*.txt` 与 `README_*.txt` 是字体授权与来源说明，**必须随包分发**（经 `publish.resources: ["fonts/"]` 整树复制进 dist）
 - `src/style.scss` 中字体族名为 `'NotoSans Plugin'` / `'NotoSans SC Plugin'` / `'NotoSans TC Plugin'` / `'NotoSans JP Plugin'`，字体栈优先复用系统已装的 Noto（`'Noto Sans SC'`、`'Noto Sans CJK SC'` 等）再回退到随包字体
-- LICENSE 为 OFL/MIT 混合说明，代码部分 MIT
+- LICENSE 为 OFL/MPL-2.0 混合说明，代码部分 MPL-2.0
 
 ## changelog
 

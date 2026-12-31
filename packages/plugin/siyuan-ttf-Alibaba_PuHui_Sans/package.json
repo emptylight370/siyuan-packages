@@ -8,7 +8,7 @@
     "build": "vite build",
     "clean": "rimraf dist package.zip"
   },
-  "license": "MIT",
+  "license": "MPL-2.0",
   "devDependencies": {
     "fast-glob": "catalog:",
     "minimist": "catalog:",
