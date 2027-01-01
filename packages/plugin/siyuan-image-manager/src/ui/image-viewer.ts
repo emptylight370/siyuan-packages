@@ -1,8 +1,6 @@
 // 预览弹窗图片放大查看：复用思源内核伺服的 viewerjs 1.14.0（内核内置查看器同款）。
 // 内核事实（核对见 impl-single-image.md「预览图放大查看」）：
-// - 脚本懒加载 /stage/protyle/js/viewerjs/viewer.js（内核 addScript 同款，按 id 缓存；
-//   query 与内核字面量一致以共享 HTTP 缓存与脚本实例；静态伺服忽略 query，内核升级
-//   版本号不影响加载）——零 npm 依赖、零 CSS 工作（viewer 样式已编译进宿主全局样式）
+// - 脚本懒加载 /stage/protyle/js/viewerjs/viewer.js（内核 addScript 同款）
 // - viewerjs 是 UMD，脚本加载后挂 window.Viewer
 // - 层级：ready 回调里抬高 window.siyuan.zIndex（内置 image.ts 同款），否则查看器
 //   可能被思源 Dialog 压住
@@ -10,7 +8,7 @@
 //   （会与内核 dblclick 查看行为冲突）
 import { getFrontend } from 'siyuan';
 
-const VIEWER_SCRIPT_URL = '/stage/protyle/js/viewerjs/viewer.js?v=1.14.0';
+const VIEWER_SCRIPT_URL = '/stage/protyle/js/viewerjs/viewer.js';
 // ?v= 是纯缓存指纹（静态伺服忽略 query，无版本语义）：与内置字面量一致可共享
 // HTTP 缓存（内置查看器加载过则插件零下载）；跨内核版本升级参数依旧无害。
 // 硬性要求：走内核本地路径，不引外部 CDN（离线/移动端不可达）。

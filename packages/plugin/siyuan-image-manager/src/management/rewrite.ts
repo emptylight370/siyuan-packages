@@ -28,8 +28,11 @@ export interface RewriteOptions {
 
 export interface RewriteReport {
     snapshotCreated: boolean;
-    /** relinkAsset 改写调用的原始返回（内核结构未文档化，原样保留供排查） */
+    /** relinkAsset 改写调用的原始返回（结构见 §8.8：AssetReferencesData） */
     relinkResult: unknown;
+    /** relinkAsset 逐项统计：items[].ok 的成功/失败计数（部分失败不整批回滚，内核逐项保留） */
+    relinkOk: number;
+    relinkFailed: number;
     /** 已删除的旧路径 */
     removed: string[];
     /** 删除失败的旧路径（残留为未引用，可经管理面板后续清理） */
@@ -66,6 +69,12 @@ async function fileExists(relPath: string): Promise<boolean> {
     return stat != null;
 }
 
+/** relinkAsset 改写调用的 data（AssetReferencesData，§8.8 核对）：逐项 {ok, reason, ...} */
+interface RelinkResult {
+    items?: { ok?: number; reason?: string }[];
+    skippedNotebooks?: unknown;
+}
+
 /**
  * 执行引用重写（§3.3/§3.5 写操作共用）：
  * 快照 → 文件就位 → dryRun 预检 → 改写 → 旧文件入历史并删除。
@@ -97,17 +106,27 @@ export async function applyRewrite(changes: AssetPathChange[], options: RewriteO
         await postStrict('/api/file/copyFile', { src: from, dest: `${dataRoot}/${to}` });
     }
 
-    // 3. relinkAsset 预检 + 改写（mappings 字段名按 oldPath/newPath 传入，部署实测校准）
+    // 3. relinkAsset 预检 + 改写（mappings 字段名 oldPath/newPath 已按内核契约核对 §8.8；
+    //    数量无上限；部分失败逐项保留，已应用的映射不回滚——仅全失败才 code!==0）
     const mappings = changes.map(({ from, to }) => ({ oldPath: from, newPath: to }));
     await postStrict<unknown>('/api/asset/relinkAsset', { mappings, dryRun: true });
-    const relinkResult = await postStrict<unknown>('/api/asset/relinkAsset', { mappings, dryRun: false });
+    const relinkResult = await postStrict<RelinkResult>('/api/asset/relinkAsset', { mappings, dryRun: false });
+    const relinkItems = Array.isArray(relinkResult.items) ? relinkResult.items : [];
+    const relinkOk = relinkItems.filter((item) => item?.ok === 1).length;
+    const relinkFailed = relinkItems.length - relinkOk;
 
-    // 4. 收尾：旧文件入资产历史（可恢复）后删除；删除失败不致命——残留为未引用
+    // 4. 收尾：旧文件入资产历史（可恢复）后删除。
+    //    createAssetHistory 仅支持全局 data/assets（box 级不支持，§8.8 项 7），且失败
+    //    不阻塞删除——历史失败仅损失一个恢复点，删除失败才记入 removeFailed。
     const removed: string[] = [];
     const removeFailed: string[] = [];
     for (const { from } of changes) {
         try {
             await post('/api/history/createAssetHistory', { path: from });
+        } catch {
+            // 历史条目失败不影响收尾删除
+        }
+        try {
             await postStrict('/api/file/removeFile', { path: `/data/${from}` });
             removed.push(from);
         } catch {
@@ -115,5 +134,5 @@ export async function applyRewrite(changes: AssetPathChange[], options: RewriteO
         }
     }
 
-    return { snapshotCreated, relinkResult, removed, removeFailed };
+    return { snapshotCreated, relinkResult, relinkOk, relinkFailed, removed, removeFailed };
 }

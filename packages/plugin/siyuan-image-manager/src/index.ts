@@ -4,6 +4,7 @@ import Meta from '@/../meta.json';
 import { CompressService } from '@/core/compress';
 import { loadSettings } from '@/core/settings';
 import { compressSingleImage } from '@/core/single-image';
+import { openManagementPanel, type ManagementScope } from '@/ui/management';
 import { openSettings } from '@/ui/settings';
 
 let PluginInfo = {
@@ -57,10 +58,22 @@ export default class ImageManager extends Plugin {
 
         // 引用稳定的事件处理（仓库约定：预绑定箭头函数属性）
         this.eventBus.on('open-menu-image', this.onOpenMenuImage);
+        this.eventBus.on('open-menu-doctree', this.onOpenMenuDoctree);
+        this.eventBus.on('click-editortitleicon', this.onClickEditortitleicon);
+
+        // 顶栏入口（工作空间全局范围，management.md §2）：移动端自动降级为主菜单分组项
+        this.addTopBar({
+            id: 'siyuan-image-manager-topbar',
+            icon: 'iconImage',
+            title: this.i18n.menuRoot,
+            callback: () => this.openManagement('workspace', undefined),
+        });
     }
 
     onunload() {
         this.eventBus.off('open-menu-image', this.onOpenMenuImage);
+        this.eventBus.off('open-menu-doctree', this.onOpenMenuDoctree);
+        this.eventBus.off('click-editortitleicon', this.onClickEditortitleicon);
         this.compressService?.terminate();
         this.compressService = null;
     }
@@ -69,6 +82,55 @@ export default class ImageManager extends Plugin {
         // 设置面板（SySettingPanel）：打开时实时读取，仅面板内「保存」落盘
         openSettings(this, this.i18n, this.isMobile);
     }
+
+    /** 文档块标（标题区文档图标）菜单：提供当前文档的图片管理入口。
+     * 事件链路（内核 Title.ts:224/227 → openTitleMenu → documentMenu.ts:362）：openTitleMenu 委托
+     * openDocumentMenu 组装文档菜单，后者 emitOpenMenu("click-editortitleicon", {protyle, data: docInfo})；
+     * menu 由 emitOpenMenu 注入，插件项呈现在菜单底部（时间只读项之前）。 */
+    private readonly onClickEditortitleicon = (event: {
+        detail: {
+            protyle: IProtyle;
+            data?: { id?: string };
+            menu?: { addItem: (item: Record<string, unknown>) => void };
+        };
+    }) => {
+        const { protyle, menu } = event.detail;
+        if (protyle.disabled === true) return;
+        const docId =
+            event.detail.data?.id ?? protyle.options?.rootId ?? protyle.path?.replace(/\.sy$/i, '').split('/').pop();
+        if (!docId) return;
+        menu?.addItem({
+            id: 'siyuan-image-manager-titleicon',
+            icon: 'iconImage',
+            label: this.i18n.menuRoot,
+            click: () => {
+                this.openManagement('document', docId);
+            },
+        });
+    };
+
+    /** 文档树右键菜单：对节点文档提供图片管理入口（范围 = 该文档引用的图片）。
+     * 事件 detail 结构（内核 navigation.ts + EventBus.ts emitOpenMenu）：
+     * {elements: 选中节点元素数组, type: 'notebooks'|'items'|..., menu: 插件子菜单}——
+     * 无 id/ids 字段，文档 ID 取自节点 DOM 的 data-node-id；插件项呈现在菜单底部「插件」子菜单下。 */
+    private readonly onOpenMenuDoctree = (event: {
+        detail: {
+            elements?: HTMLElement[];
+            type?: string;
+            menu?: { addItem: (item: Record<string, unknown>) => void };
+        };
+    }) => {
+        const docId = event.detail.elements?.[0]?.getAttribute('data-node-id');
+        if (!docId) return; // 笔记本头右键（type 'notebooks'）等无文档节点的场景
+        event.detail.menu?.addItem({
+            id: 'siyuan-image-manager-doctree',
+            icon: 'iconImage',
+            label: this.i18n.menuRoot,
+            click: () => {
+                this.openManagement('document', docId);
+            },
+        });
+    };
 
     private readonly onOpenMenuImage = (event: { detail: ImageMenuDetail }) => {
         const { detail } = event;
@@ -98,6 +160,18 @@ export default class ImageManager extends Plugin {
             ],
         });
     };
+
+    /** 打开管理面板（management.md §2 双入口共用）：workspace（顶栏）/ document（文档菜单）。 */
+    private openManagement(scope: ManagementScope, docId: string | undefined): void {
+        openManagementPanel({
+            getSettings: () => loadSettings(this),
+            i18n: this.i18n,
+            isMobile: this.isMobile,
+            compressService: this.ensureService(),
+            scope,
+            docId,
+        });
+    }
 
     private ensureService(): CompressService {
         this.compressService ??= new CompressService(this.name);

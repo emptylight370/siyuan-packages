@@ -23,12 +23,12 @@ export interface SingleImageContext {
     isMobile: boolean;
 }
 
-export async function compressSingleImage(ctx: SingleImageContext, src: string, protyle: IProtyle): Promise<void> {
+export async function compressSingleImage(ctx: SingleImageContext, src: string, protyle?: IProtyle): Promise<void> {
     const i18n = ctx.i18n;
     // 设置面板「保存」才落盘；这里实时读取（失败由 loadSettings 回退默认值），
     // 保证设置面板的修改在下次压缩立即生效
     const settings = await ctx.getSettings();
-    const resolved = resolveStoragePath(src, protyle.path?.replace(/.sy$/i, ''));
+    const resolved = resolveStoragePath(src, protyle?.path?.replace(/.sy$/i, ''));
     if (!resolved) {
         showMessage(i18n.unsupportedPath, 6000, 'error');
         return;
@@ -231,10 +231,10 @@ async function recompress(
     }
 }
 
-/** 应用预览结果：写回实际命中路径 → 刷新编辑器（弹窗参数为单次值，不写回设置）。 */
+/** 应用预览结果：写回实际命中路径 → 刷新编辑器（protyle 缺省 = 非编辑器上下文调用，如管理面板）。 */
 async function applyResult(
     ctx: SingleImageContext,
-    protyle: IProtyle,
+    protyle: IProtyle | undefined,
     storagePath: string,
     fileName: string,
     current: CompressOutcome,
@@ -244,6 +244,6 @@ async function applyResult(
         showMessage(`${ctx.i18n.writeFailed}: ${write.reason}`, 6000, 'error');
         return;
     }
-    protyle.getInstance().reload(true);
+    protyle?.getInstance().reload(true);
     showMessage(ctx.i18n.compressDone, 4000, 'info');
 }
