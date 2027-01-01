@@ -1,3 +1,9 @@
+## [0.3.0](https://github.com/emptylight370/siyuan-packages/compare/siyuan-ignoreeditor@0.2.3...siyuan-ignoreeditor@0.3.0) (2027-01-01)
+
+### ✨ Features | 功能
+
+- 文档树右键添加到忽略文件 ([d59eb6f](https://github.com/emptylight370/siyuan-packages/commit/d59eb6f6e1d8cb1844eb7c28caa4500761dd6a8e))
+
 ## [0.2.3](https://github.com/emptylight370/siyuan-packages/compare/siyuan-ignoreeditor@0.2.2...siyuan-ignoreeditor@0.2.3) (2027-01-01)
 
 ### ✨ Features | 功能
