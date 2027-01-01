@@ -24,9 +24,8 @@
           <hr />
 
           <!-- 忽略搜索 -->
-          <SyTextarea v-model="searchignore" :rows="6">
-            <template #label>
-              <span>{{ plugin.i18n?.searchignore }}</span>
+          <SyTextarea v-model="searchignore" :rows="6" :label="plugin.i18n?.searchignore">
+            <template #desc>
               <a :href="plugin.i18n?.ugSearchignoreLink" @click="closeSetting">{{ plugin.i18n?.ugLink }}</a>
             </template>
           </SyTextarea>
@@ -38,9 +37,8 @@
           <hr />
 
           <!-- 忽略引用 -->
-          <SyTextarea v-model="refsearchignore" :rows="6">
-            <template #label>
-              <span>{{ plugin.i18n?.refsearchignore }}</span>
+          <SyTextarea v-model="refsearchignore" :rows="6" :label="plugin.i18n?.refsearchignore">
+            <template #desc>
               <a :href="plugin.i18n?.ugRefignoreLink" @click="closeSetting">{{ plugin.i18n?.ugLink }}</a>
             </template>
           </SyTextarea>
@@ -52,9 +50,8 @@
           <hr v-if="syncEnabled" />
 
           <!-- 忽略同步 -->
-          <SyTextarea v-if="syncEnabled" v-model="syncignore" :rows="6">
-            <template #label>
-              <span>{{ plugin.i18n?.syncignore }}</span>
+          <SyTextarea v-if="syncEnabled" v-model="syncignore" :rows="6" :label="plugin.i18n?.syncignore">
+            <template #desc>
               <a :href="plugin.i18n?.ugSyncignoreLink" @click="closeSetting">{{ plugin.i18n?.ugLink }}</a>
             </template>
           </SyTextarea>
@@ -66,9 +63,8 @@
           <hr />
 
           <!-- 忽略嵌入 -->
-          <SyTextarea v-model="embeddingignore" :rows="6">
-            <template #label>
-              <span>{{ plugin.i18n?.embeddingignore }}</span>
+          <SyTextarea v-model="embeddingignore" :rows="6" :label="plugin.i18n?.embeddingignore">
+            <template #desc>
               <a :href="plugin.i18n?.ugEmbeddingignoreLink" @click="closeSetting">{{ plugin.i18n?.ugLink }}</a>
             </template>
           </SyTextarea>
