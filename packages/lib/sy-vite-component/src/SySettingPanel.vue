@@ -2,7 +2,7 @@
   <div v-if="show" class="b3-dialog--open">
     <div class="b3-dialog" :style="{ zIndex: zIndex }">
       <div class="b3-dialog__scrim" @click="close"></div>
-      <div class="b3-dialog__container b3-dialog__container--theme" :style="{ width: width, height: height }">
+      <div class="b3-dialog__container b3-dialog__container--theme" :style="{ width: size.width, height: size.height }">
         <div v-if="$slots.header" class="b3-dialog__header resize__move" @selectstart.prevent @pointerdown="startDrag">
           <slot name="header"></slot>
         </div>
@@ -25,6 +25,8 @@
 </template>
 
 <script lang="ts" setup>
+import { ref } from 'vue';
+
 const show = defineModel<boolean>('show', { default: false });
 
 const emit = defineEmits<{ close: [] }>();
@@ -33,6 +35,13 @@ const {
   width = '60vw',
   height = '80vh',
 } = defineProps<{ zIndex?: number; width?: string; height?: string }>();
+
+/**
+ * 尺寸必须是组件响应式状态：Vue 重渲染时 :style 绑定会被 patchStyle 无条件重写，
+ * 若仅手改 DOM（拖拽缩放写 container.style），任何状态变化都会把尺寸打回绑定默认值。
+ * startResize 更新此状态（而非手改 DOM），声明式绑定与拖拽结果保持一致。
+ */
+const size = ref({ width, height });
 
 /**
  * 父组件需监听close事件，并关闭弹窗
@@ -100,7 +109,8 @@ function startDrag(e: PointerEvent) {
   });
 }
 
-/** 按方向调整尺寸：右/下改 width/height，左/上同步改 left/top 并保持对侧边缘不动 */
+/** 按方向调整尺寸：右/下改 width/height，左/上同步改 left/top 并保持对侧边缘不动。
+ * width/height 写入组件状态（响应式绑定）；left/top 仍手改 DOM（不在绑定内，重渲染不回滚）。 */
 function startResize(e: PointerEvent, dir: ResizeDir) {
   if (e.button !== 0) return;
   const container = (e.currentTarget as HTMLElement).parentElement as HTMLElement;
@@ -110,21 +120,21 @@ function startResize(e: PointerEvent, dir: ResizeDir) {
   beginPointerFlow(e, (ev) => {
     if (dir.includes('r')) {
       const w = Math.min(Math.max(ev.clientX - rect.left, MIN_W), window.innerWidth - rect.left);
-      container.style.width = `${w}px`;
+      size.value.width = `${w}px`;
     }
     if (dir.includes('d')) {
       const h = Math.min(Math.max(ev.clientY - rect.top, MIN_H), window.innerHeight - rect.top);
-      container.style.height = `${h}px`;
+      size.value.height = `${h}px`;
     }
     if (dir.includes('l')) {
       const x = Math.min(Math.max(ev.clientX, 0), rect.right - MIN_W);
       container.style.left = `${x}px`;
-      container.style.width = `${rect.right - x}px`;
+      size.value.width = `${rect.right - x}px`;
     }
     if (dir.includes('t')) {
       const y = Math.min(Math.max(ev.clientY, 0), rect.bottom - MIN_H);
       container.style.top = `${y}px`;
-      container.style.height = `${rect.bottom - y}px`;
+      size.value.height = `${rect.bottom - y}px`;
     }
   });
 }
