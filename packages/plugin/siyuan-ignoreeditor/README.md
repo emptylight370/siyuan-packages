@@ -7,6 +7,8 @@
 
 SiYuan Note has some built-in ignore files for different scenarios. It's too troublesome to manually edit them every time, so I decide to make this editor.
 
+Support right click on document tree to add this path to some ignore file, and the rule can be edited before append.
+
 ## Supported ignore files
 
 | Ignore file      | Path                           | Purpose                                                                       | User guide                                           |

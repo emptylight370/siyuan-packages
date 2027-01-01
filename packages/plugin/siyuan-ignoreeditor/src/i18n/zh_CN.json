@@ -24,5 +24,13 @@
   "ugSearchignoreLink": "siyuan://blocks/20240119205543-hknwwrl",
   "ugRefignoreLink": "siyuan://blocks/20240119205543-hknwwrl",
   "ugEmbeddingignoreLink": "siyuan://blocks/20260804171001-semnt01",
-  "ugSyncignoreLink": "siyuan://blocks/20210928094544-vg2c2ts"
+  "ugSyncignoreLink": "siyuan://blocks/20210928094544-vg2c2ts",
+  "addToIgnore": "加入忽略",
+  "addToIgnoreTitle": "加入忽略文件",
+  "addToIgnoreRuleLabel": "忽略规则（gitignore 语法）",
+  "addToIgnoreTargetLabel": "目标忽略文件",
+  "confirm": "确定",
+  "cancel": "取消",
+  "addToIgnoreEmptyRule": "忽略规则不能为空",
+  "addToIgnoreSuccess": "已追加到{file}文件"
 }

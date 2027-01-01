@@ -87,6 +87,7 @@ import { getRawFile, putRawFile, pushErrMsg, version } from 'sy-api';
 import { SyButton, SySettingPanel, SySpace, SyTextarea } from 'sy-vite-component';
 import semver from 'semver';
 import { usePlugin } from '@/main';
+import { normalizeText, stripBom } from '@/utils';
 import { onMounted, ref, type Ref } from 'vue';
 
 const plugin = usePlugin();
@@ -125,10 +126,6 @@ onMounted(async () => {
 });
 
 const emit = defineEmits<{ close: [] }>();
-
-// 内核对同步类忽略文件不剥 BOM，带 BOM 时第一条规则会失效，因此读入后统一去掉、保存时不写回
-const stripBom = (text: string) => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
-const normalizeText = (text: string) => stripBom(text).replace(/\r\n?/g, '\n');
 
 async function loadIgnoreFile(path: string, target: Ref<string>) {
   const res = await getRawFile(path);

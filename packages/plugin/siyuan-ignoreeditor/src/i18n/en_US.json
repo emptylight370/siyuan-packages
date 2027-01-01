@@ -24,5 +24,13 @@
   "ugSearchignoreLink": "siyuan://blocks/20240119212048-0huuevw",
   "ugRefignoreLink": "siyuan://blocks/20240119212048-0huuevw",
   "ugEmbeddingignoreLink": "siyuan://blocks/20260804171005-semnt03",
-  "ugSyncignoreLink": "siyuan://blocks/20210928101257-l27t5uo"
+  "ugSyncignoreLink": "siyuan://blocks/20210928101257-l27t5uo",
+  "addToIgnore": "Add to Ignore",
+  "addToIgnoreTitle": "Add to ignore file",
+  "addToIgnoreRuleLabel": "Ignore rule (gitignore syntax)",
+  "addToIgnoreTargetLabel": "Target ignore file",
+  "confirm": "OK",
+  "cancel": "Cancel",
+  "addToIgnoreEmptyRule": "Ignore rule cannot be empty",
+  "addToIgnoreSuccess": "Appended to {file}"
 }
