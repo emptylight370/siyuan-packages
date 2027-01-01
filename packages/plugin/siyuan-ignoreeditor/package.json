@@ -1,6 +1,6 @@
 {
   "name": "siyuan-ignoreeditor",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "type": "module",
   "scripts": {
     "lint": "oxlint . --fix",

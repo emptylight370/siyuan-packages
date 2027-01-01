@@ -1,3 +1,28 @@
+## [0.2.3](https://github.com/emptylight370/siyuan-packages/compare/siyuan-ignoreeditor@0.2.2...siyuan-ignoreeditor@0.2.3) (2027-01-01)
+
+### ✨ Features | 功能
+
+- 移除vite构建到工作空间逻辑 ([00221fb](https://github.com/emptylight370/siyuan-packages/commit/00221fbe8a7709e9af225e3307ec3a7b1b13c660))
+- 统一弹窗内样式 ([149685d](https://github.com/emptylight370/siyuan-packages/commit/149685d424fee20e4c6116307fc16e4d2200d3f3))
+
+### 🐛 Bug Fixes | 问题修复
+
+- 编辑器linter报错 ([ca4d855](https://github.com/emptylight370/siyuan-packages/commit/ca4d8559349c6901676427d747bd3a20f1fdea07))
+
+### 📄 Documentation | 文档
+
+- 更新部署文档 ([7234916](https://github.com/emptylight370/siyuan-packages/commit/7234916fa620d091e0dea984fab59a9c794de881))
+
+### 🔨 Refactor | 重构
+
+- 转移构建过程至vite插件 ([689fe41](https://github.com/emptylight370/siyuan-packages/commit/689fe4119c0cdc311731fd24f1dcaaf3d315889d))
+- 用新组件重构编辑面板 ([b088b69](https://github.com/emptylight370/siyuan-packages/commit/b088b6986974b6c0a75ccf1679ae935f862182f2))
+
+### 🛠️ Build system | 构建系统
+
+- 全量调整为vite构建 ([b01396e](https://github.com/emptylight370/siyuan-packages/commit/b01396e0dd8d505e3050294256e1ac2495e16e2d))
+- 清理vite构建警告 ([2c23036](https://github.com/emptylight370/siyuan-packages/commit/2c230364e941b694a3e60639ab8f6d5901fc2bbb))
+
 ## [0.2.0](https://github.com/emptylight370/siyuan-packages/compare/siyuan-ignoreeditor@0.1.0...siyuan-ignoreeditor@0.2.0) (2026-11-15)
 
 ### ✨ Features | 功能
