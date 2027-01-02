@@ -1,5 +1,5 @@
 <template>
-  <SySettingPanel v-model:show="show" :z-index="21" @close="closeSetting">
+  <SySettingPanel v-model:show="show" :z-index="30" width="min(90vw, 720px)" @close="closeSetting">
     <template #header>
       <h2>{{ plugin.i18n?.settingTitle }}</h2>
     </template>
